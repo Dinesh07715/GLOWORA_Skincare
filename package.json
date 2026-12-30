@@ -1,0 +1,17 @@
+{
+  "name": "glowora",
+  "private": true,
+  "version": "1.0.0",
+  "engines": { "node": ">=22" },
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev:api": "npm run dev -w @glowora/api",
+    "dev:web": "npm run dev -w @glowora/web",
+    "dev:admin": "npm run dev -w @glowora/admin",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test -w @glowora/api",
+    "migrate": "npm run migrate -w @glowora/api",
+    "seed": "npm run seed -w @glowora/api"
+  }
+}
