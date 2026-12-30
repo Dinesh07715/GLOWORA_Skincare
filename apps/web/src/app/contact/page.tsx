@@ -1,0 +1,6 @@
+import { Suspense } from 'react';
+import { EnquiryForm } from '@/components/enquiry';
+import { wa } from '@/lib/contact';
+import { getConfig, meta } from '@/lib/server';
+export const metadata = meta({ title: 'Contact us', description: 'Write, call or message us', path: '/contact' });
+export default async function Contact() { const { store: s } = await getConfig(); const rows = [s.phone && ['Call', <a key="p" className="link" href={`tel:${s.phone}`}>{s.phone}</a>], s.email && ['Email', <a key="e" className="link" href={`mailto:${s.email}`}>{s.email}</a>], s.whatsapp && ['WhatsApp', <a key="w" className="link" target="_blank" rel="noopener noreferrer" href={wa(s.whatsapp)}>Start a chat</a>], s.supportHours && ['Hours', s.supportHours], s.address && ['Address', [s.address, s.city, s.state, s.pincode].filter(Boolean).join(', ')]].filter(Boolean) as [string, React.ReactNode][]; return <div className="wrap grid gap-10 py-10 lg:grid-cols-[1fr_340px]"><div><h1 className="mb-7 text-4xl sm:text-5xl">Contact us</h1><Suspense><EnquiryForm type="contact" askSubject /></Suspense></div>{rows.length > 0 && <aside className="self-start rounded-2xl bg-blush p-6"><h2 className="text-2xl">Reach us directly</h2><dl className="mt-4 space-y-3">{rows.map(([a, b]) => <div key={a}><dt className="text-sm text-mute">{a}</dt><dd>{b}</dd></div>)}</dl></aside>}</div>; }

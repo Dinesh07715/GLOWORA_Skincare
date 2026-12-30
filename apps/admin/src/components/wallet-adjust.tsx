@@ -1,0 +1,7 @@
+'use client';
+import { post } from '@/lib/api';
+import { inr } from '@/lib/format';
+import type { Act } from './act';
+import { ApiError } from '@/lib/api';
+/** The key is made when the window opens, so pressing the button twice cannot credit someone twice. */
+export function walletAct(c: { _id: string; name: string; walletBalance: number } | null, done: () => void): Act { const key = crypto.randomUUID(); return { title: 'Change wallet balance', body: c ? `${c.name} has ${inr(c.walletBalance)}.` : undefined, initial: { dir: 'credit', amount: null, expiresAt: null, customer: c?._id ?? null }, fields: [...(c ? [] : [{ k: 'customer', label: 'Customer', type: 'ref' as const, source: 'customers' as const }]), { k: 'dir', label: 'What to do', type: 'select', options: [['credit', 'Add money'], ['debit', 'Take money away']] }, { k: 'amount', label: 'Amount', type: 'money' }, { k: 'note', label: 'Reason', help: 'The customer can see this' }, { k: 'expiresAt', label: 'Expires', type: 'date', help: 'Leave empty to keep it forever', when: (v) => v.dir === 'credit' }], action: 'Save', done: 'Wallet updated', run: async (v) => { if (!v.customer) throw new ApiError(400, 'x', 'Choose a customer', { customer: 'Choose a customer' }); if (!v.amount) throw new ApiError(400, 'x', 'Enter an amount', { amount: 'Enter an amount' }); await post('/wallet/adjust', { customer: v.customer, amount: v.dir === 'debit' ? -v.amount : v.amount, note: v.note ?? '', expiresAt: v.dir === 'credit' ? v.expiresAt : null, key }); done(); } }; }

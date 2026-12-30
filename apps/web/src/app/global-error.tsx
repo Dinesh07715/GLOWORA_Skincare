@@ -1,0 +1,2 @@
+'use client';
+export default function GlobalError({ reset }: { reset: () => void }) { return <html lang="en"><body style={{ fontFamily: 'system-ui', textAlign: 'center', padding: '20vh 16px', color: '#241019' }}><h1>We will be right back</h1><p>The shop is not responding. Please try again in a minute.</p><button type="button" onClick={reset} style={{ padding: '12px 24px', fontSize: 16 }}>Try again</button></body></html>; }

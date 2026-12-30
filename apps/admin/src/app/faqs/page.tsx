@@ -1,0 +1,4 @@
+'use client';
+import { ResourcePage } from '@/components/resource';
+import { OnOff } from '@/components/ui';
+export default function Faqs() { return <ResourcePage title="FAQs" one="Question" module="content" path="/faqs" intro="Answers on the FAQ page, grouped by topic." reorder search="Question or answer" blank={{ group: 'General', active: true }} cols={[{ label: 'Question', cell: (f) => <span className="font-semibold">{f.question}</span> }, { label: 'Topic', cell: (f) => f.group }, { label: 'Status', cell: (f) => <OnOff on={f.active} yes="Shown" no="Hidden" /> }]} fields={[{ k: 'question', label: 'Question', required: true }, { k: 'answer', label: 'Answer', type: 'area', rows: 5, required: true }, { k: 'group', label: 'Topic', placeholder: 'Delivery' }, { k: 'active', label: 'Show it', type: 'switch' }]} />; }

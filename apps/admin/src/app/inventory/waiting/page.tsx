@@ -1,0 +1,5 @@
+'use client';
+import Link from 'next/link';
+import { Empty, ListCard, Page, Tabs, useList } from '@/components/ui';
+import { dayTime } from '@/lib/format';
+export default function Waiting() { const list = useList('/inventory/alerts'), { q, set } = list; return <Page title="Waiting customers" intro="People who asked to be told when something is back. They are messaged automatically when you add stock."><Tabs value={q.status ?? 'waiting'} tabs={[['waiting', 'Waiting'], ['notified', 'Told'], ['cancelled', 'Cancelled']]} onChange={(status) => set({ status })} /><ListCard list={list} search={false} empty={<Empty title="Nobody is waiting" />} cols={[{ label: 'Product', cell: (a) => (a.product ? <Link href={`/products/${a.product._id}`} className="font-semibold hover:underline">{a.product.name}</Link> : 'Deleted product') }, { label: 'Variant', cell: (a) => a.variant?.title || a.variant?.sku }, { label: 'Email', cell: (a) => a.email }, { label: 'Asked on', cell: (a) => dayTime(a.createdAt) }]} /></Page>; }

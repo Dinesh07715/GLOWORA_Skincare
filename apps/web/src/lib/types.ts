@@ -1,0 +1,26 @@
+export interface Img { url: string; alt?: string }
+export interface Shade { variant: string; name: string; hex?: string; image?: string; inStock: boolean }
+export interface Card { id: string; name: string; slug: string; brand?: { name: string; slug: string }; images: Img[]; shades: Shade[]; badges: string[]; minPrice: number; maxPrice: number; mrp: number; discount: number; onDeal: boolean; dealEnd?: string; inStock: boolean; rating: number; reviews: number; shortDescription: string; variantCount: number; quickVariant: string | null }
+export interface Cat { id: string; name: string; slug: string; image?: string; banner?: string; showInMenu: boolean; featured: boolean; promoLinks: { label: string; link: string; image?: string }[]; featuredProducts: Card[]; children: Cat[] }
+export interface Config {
+  store: { name: string; tagline: string; logo: string; favicon: string; email: string; phone: string; whatsapp: string; supportHours: string; legalName: string; address: string; city: string; state: string; pincode: string; grievanceOfficer: string };
+  appearance: { primary: string; accent: string; background: string }; social: Record<'instagram' | 'facebook' | 'youtube' | 'pinterest' | 'x', string>;
+  footer: { about: string; copyright: string; columns: { title: string; links: { label: string; link: string }[] }[] }; seo: { title: string; description: string; ogImage: string; gaMeasurementId: string }; navigation: { promoLinks: { label: string; link: string }[] };
+  categories: Cat[]; announcements: { text: string; link: string }[];
+  features: { guestCheckout: boolean; wallet: boolean; referral: boolean; reviews: boolean; reviewImages: boolean; helpful: boolean; phoneOtp: boolean; google: boolean; online: boolean; testPayments: boolean; cod: boolean; codFee: number; showLowStock: boolean; lowStock: number; returnDays: number };
+  returns: { reasons: string[]; cancelReasons: string[]; wallet: boolean }; taxInclusive: boolean;
+}
+export interface Line { variantId: string; productId: string; name: string; slug: string; brand?: string; title: string; shade?: string; shadeHex?: string; sku: string; image: string | null; qty: number; mrp: number; unitPrice: number; subtotal: number; discount: number; gift: boolean; onDeal: boolean; max: number; issue: { code: string; message: string } | null }
+export interface ShipOption { id: string; name: string; fee: number; from: string; to: string; description?: string }
+export interface Quote {
+  lines: Line[]; subtotal: number; mrpTotal: number; discountTotal: number; promotions: { promotion: string; code?: string; name: string; amount: number; freeShipping: boolean }[]; coupon: { code: string; ok: boolean; message: string } | null; hints: string[];
+  shipping: { options: ShipOption[]; selected: string | null; fee: number; service: { serviceable: boolean; cod: boolean } | null; freeAbove: number | null; toFree: number }; codFee: number; codAvailable: boolean; codMessage: string; taxTotal: number; taxInclusive: boolean; total: number; wallet: { balance: number; usable: number; used: number }; amountDue: number; issues: { variant: string; code: string; message: string }[]; count: number;
+}
+export interface Customer { id: string; name: string; email: string; phone: string; emailVerified: boolean; phoneVerified: boolean; consent: Record<'email' | 'sms' | 'whatsapp' | 'analytics', boolean>; referralCode?: string; createdAt: string }
+export interface Addr { _id?: string; name: string; phone: string; line1: string; line2?: string; landmark?: string; city: string; state: string; pincode: string; type: 'home' | 'work' | 'other'; isDefault?: boolean }
+export interface Page<T> { items: T[]; total: number; page: number; limit: number; pages: number }
+export interface Variant { id: string; sku: string; title: string; shade?: string; shadeHex?: string; size?: string; pack?: string; images: Img[]; mrp: number; price: number; discount: number; onDeal: boolean; dealEnd: string | null; inStock: boolean; max: number; lowStock: number | null }
+export interface Product { id: string; name: string; slug: string; brand: { name: string; slug: string } | null; shortDescription: string; description: string; highlights: string[]; benefits: string[]; specifications: { label: string; value: string }[]; ingredients: string; howToUse: string; warnings: string; faqs: { question: string; answer: string }[]; images: Img[]; videos: { url: string; title?: string }[]; badges: string[]; optionTypes: string[]; rating: number; reviews: number; ratingBreakdown: Record<string, number>; seo?: Seo; breadcrumbs: { name: string; slug: string }[]; returnable: boolean; codAllowed: boolean; maxPerOrder: number; countryOfOrigin: string; manufacturer: string; shelfLife: string; inStock: boolean; minPrice: number; maxPrice: number; variants: Variant[] }
+export interface Seo { title?: string; description?: string; keywords?: string; ogImage?: string; noindex?: boolean }
+export interface Offer { id: string; name: string; code: string | null; description: string; type: string; minOrder: number; prepaidOnly: boolean; firstOrderOnly: boolean; endsAt?: string }
+export interface Pair { id: string; name: string; description: string; price: number; worth: number; items: Card[] }

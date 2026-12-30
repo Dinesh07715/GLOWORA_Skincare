@@ -1,0 +1,2 @@
+import { defineConfig } from 'vitest/config';
+export default defineConfig({ test: { include: ['tests/**/*.test.ts'], testTimeout: 20_000, hookTimeout: 40_000, maxWorkers: 4, env: { NODE_ENV: 'test', APP_SECRET: 'test-secret-test-secret-test-secret-123', PAYMENT_TEST_MODE: 'true', STORE_URL: 'http://localhost:3000', ADMIN_URL: 'http://localhost:3001', UPLOAD_DIR: '/tmp/glowora-test-uploads' } } });
