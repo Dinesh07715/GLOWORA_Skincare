@@ -1,0 +1,6 @@
+'use client';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Empty, ListCard, Page, Pick, Status, useList } from '@/components/ui';
+import { dayTime, inr, label } from '@/lib/format';
+export default function Returns() { const list = useList('/returns'), { q, set } = list, router = useRouter(); return <Page title="Returns" intro="Requests from customers to send something back."><ListCard list={list} search="Return or order number" onRow={(r) => router.push(`/returns/${r._id}`)} filters={<Pick label="Any status" value={q.status} onChange={(status) => set({ status })} options={['requested', 'info_needed', 'approved', 'received', 'inspected', 'refunded', 'rejected', 'cancelled'].map((s) => [s, label(s)])} />} empty={<Empty title="No return requests">When a customer asks to return something, it appears here.</Empty>} cols={[{ label: 'Return', cell: (r) => <Link href={`/returns/${r._id}`} className="link">{r.number}</Link> }, { label: 'Order', cell: (r) => r.orderNumber }, { label: 'Customer', cell: (r) => r.order?.contact?.name }, { label: 'Reason', cell: (r) => r.reason }, { label: 'Asked on', cell: (r) => dayTime(r.createdAt) }, { label: 'Status', cell: (r) => <Status s={r.status} /> }, { label: 'Amount', right: true, cell: (r) => inr(r.amount) }]} /></Page>; }

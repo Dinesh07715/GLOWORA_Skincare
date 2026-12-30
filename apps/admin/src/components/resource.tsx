@@ -2,11 +2,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { ApiError, api, del, errText, post, put } from '@/lib/api';
+import { at, setAt } from '@/lib/format';
 import { useAct } from './act';
 import { Fields, IconBtn, type Field } from './fields';
 import { Button, Empty, ListCard, Modal, Notice, Page, useList, useMe, useToast, type Col } from './ui';
 
 export interface Resource { title: string; intro: string; path: string; module: string; one: string; cols: Col[]; fields: Field[]; blank?: any; load?: (doc: any) => any; save?: (v: any) => any; search?: string | false; filters?: (l: ReturnType<typeof useList>) => ReactNode; fixed?: any; reorder?: boolean; remove?: string; canRemove?: (r: any) => boolean; canEdit?: (r: any) => boolean; empty?: string; actions?: ReactNode; rowActions?: (r: any, reload: () => void) => ReactNode; head?: ReactNode; wide?: boolean; note?: (v: any) => ReactNode }
+/** An emptied number box means "use the usual value" where the form gives one in "blank". */
+export const fill = (fields: Field[], v: any): any => fields.reduce((o, f) => (['number', 'money', 'percent'].includes(f.type ?? '') && f.blank !== undefined && (at(o, f.k) ?? null) === null ? setAt(o, f.k, f.blank) : o), v);
 const ids = (v: any): any => (Array.isArray(v) ? v.map(ids) : v && typeof v === 'object' && v._id && v.name !== undefined && Object.keys(v).length <= 3 ? v._id : v);
 /** Warns before a page with unsaved typing is closed. */
 export function useUnsaved(dirty: boolean) { useEffect(() => { if (!dirty) return; const f = (e: BeforeUnloadEvent) => e.preventDefault(); addEventListener('beforeunload', f); return () => removeEventListener('beforeunload', f); }, [dirty]); }
@@ -15,7 +18,7 @@ export function Editor({ r, doc, close, saved, ro }: { r: Resource; doc: any | n
   const init = () => { const base = { ...r.blank, ...(doc ? Object.fromEntries(Object.entries(doc).map(([k, v]) => [k, ids(v)])) : {}) }; return doc && r.load ? r.load(base) : base; };
   const [v, setV] = useState<any>(init), [dirty, setDirty] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState<unknown>(null), toast = useToast(), act = useAct(); useUnsaved(dirty);
   const leave = () => (dirty ? act({ title: 'Leave without saving?', body: 'Your changes will be lost.', action: 'Leave', danger: true, done: false, run: close }) : close());
-  const go = async () => { setBusy(true); setErr(null); try { const body = r.save ? r.save(v) : v; await (doc ? put(`${r.path}/${doc._id}`, body) : post(r.path, body)); toast(doc ? 'Changes saved' : `${r.one} added`); saved(); close(); } catch (e) { setErr(e); setBusy(false); } };
+  const go = async () => { setBusy(true); setErr(null); try { const full = fill(r.fields, v), body = r.save ? r.save(full) : full; await (doc ? put(`${r.path}/${doc._id}`, body) : post(r.path, body)); toast(doc ? 'Changes saved' : `${r.one} added`); saved(); close(); } catch (e) { setErr(e); setBusy(false); } };
   return <Modal side size={r.wide ? 'lg' : 'md'} title={doc ? `${ro ? 'View' : 'Edit'} ${r.one.toLowerCase()}` : `Add ${r.one.toLowerCase()}`} onClose={leave} footer={ro ? <Button kind="line" onClick={close}>Close</Button> : <><Button kind="line" onClick={leave}>Cancel</Button><Button busy={busy} onClick={() => void go()}>{doc ? 'Save changes' : `Add ${r.one.toLowerCase()}`}</Button></>}>{!!err && <div className="mb-4"><Notice tone="bad" title="Not saved yet">{errText(err)}</Notice></div>}{r.note?.(v)}<fieldset disabled={ro} className="min-w-0"><Fields fields={r.fields} value={v} errors={err instanceof ApiError ? err.details : undefined} onChange={(x) => { setV(x); setDirty(true); }} /></fieldset></Modal>;
 }
 export function ResourcePage(r: Resource) {

@@ -11,6 +11,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
 export const post = (path: string, body: unknown = {}) => api(path, { method: 'POST', body });
 export const put = (path: string, body: unknown = {}) => api(path, { method: 'PUT', body });
 export const del = (path: string) => api(path, { method: 'DELETE' });
-export const errText = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again');
+/** For form problems this lists what to fix; the same text also appears beside each box. */
+export const errText = (e: unknown) => { if (!(e instanceof ApiError)) return 'Something went wrong. Please try again'; const all = e.code === 'validation_error' && e.details ? [...new Set(Object.values(e.details))] : []; return all.length ? all.slice(0, 4).join('. ') : e.message; };
 export async function upload(files: File[], kind: 'images' | 'video' = 'images') { const f = new FormData(); files.forEach((x) => f.append(kind === 'images' ? 'files' : 'file', x)); const r = await api(`/media/${kind}`, { body: f }); return (kind === 'images' ? r.media : [r.media]) as { url: string; name: string }[]; }
 export const qs = (o: Record<string, unknown>) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== '' && v != null).map(([k, v]) => [k, String(v)])).toString();

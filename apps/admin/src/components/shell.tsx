@@ -6,8 +6,9 @@ import useSWR, { SWRConfig, mutate as globalMutate } from 'swr';
 import { Bell, Boxes, ExternalLink, FileText, Home, LogOut, Megaphone, Menu, Package, Settings, ShoppingCart, Tag, TrendingUp, UserRound, Users, X } from 'lucide-react';
 import { api, post } from '@/lib/api';
 import { cx, dayTime } from '@/lib/format';
+import { STORE } from '@/lib/store';
 import { Acts } from './act';
-import { Button, Failed, Me, MeCtx, Modal, Toasts } from './ui';
+import { Failed, type Me, MeCtx, Modal, Toasts } from './ui';
 
 type Item = [label: string, href: string, perm: string];
 export const NAV: { title: string; icon: any; items: Item[] }[] = [
@@ -37,7 +38,7 @@ function Alerts() {
 }
 export const signOut = async () => { await post('/auth/logout').catch(() => {}); await globalMutate(() => true, undefined, { revalidate: false }); location.href = '/login'; };
 function Frame({ me, children }: { me: Me; children: ReactNode }) {
-  const [menu, setMenu] = useState(false), store = process.env.NEXT_PUBLIC_STORE_URL ?? '/';
+  const [menu, setMenu] = useState(false), store = STORE;
   const side = (close?: () => void) => <><Link href="/" onClick={close} className="flex h-16 shrink-0 items-center gap-2.5 border-b border-line px-6 text-xl font-bold text-primary">Glowora <span className="text-sm font-semibold text-mute">Dashboard</span></Link><Side me={me} close={close} /><div className="border-t border-line p-3"><a href={store} target="_blank" rel="noreferrer" className="flex min-h-10 items-center gap-3 rounded-lg px-3 font-semibold hover:bg-page"><ExternalLink size={18} />View website</a></div></>;
   return <div className="lg:flex"><a href="#main" className="btn-primary fixed top-2 left-2 z-50 -translate-y-20 focus:translate-y-0">Skip to content</a><aside className="no-print sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-white lg:flex">{side()}</aside>
     <div className="min-w-0 flex-1"><div className="no-print sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-white px-4 lg:px-8"><button type="button" aria-label="Open menu" onClick={() => setMenu(true)} className="grid size-10 place-items-center rounded-lg hover:bg-page lg:hidden"><Menu size={22} /></button><span className="text-lg font-bold text-primary lg:hidden">Glowora</span><span className="ml-auto" /><Alerts /><Link href="/account" className="flex min-h-10 items-center gap-2 rounded-lg px-2 hover:bg-page"><UserRound size={20} /><span className="hidden text-left leading-tight sm:block"><span className="block font-semibold">{me.name}</span><span className="block text-[13px] text-mute">{me.role.name}</span></span></Link><button type="button" aria-label="Sign out" title="Sign out" onClick={() => void signOut()} className="grid size-10 place-items-center rounded-lg hover:bg-page"><LogOut size={19} /></button></div><main id="main" className="px-4 py-6 lg:px-8">{children}</main></div>
@@ -55,4 +56,3 @@ function Gate({ children }: { children: ReactNode }) {
   return <MeCtx.Provider value={me}><Frame me={me}>{ok ? children : <div className="card px-6 py-14 text-center"><p className="text-lg font-semibold">Your role does not include this page</p><p className="mt-1 text-mute">Ask an administrator if you need it.</p>{first && <Link href={first[1]} className="btn-primary mt-4">Go to {first[0].toLowerCase()}</Link>}</div>}</Frame></MeCtx.Provider>;
 }
 export function Shell({ children }: { children: ReactNode }) { return <SWRConfig value={{ fetcher: (k: string) => api(k), revalidateOnFocus: false, shouldRetryOnError: false }}><Toasts><Acts><Suspense><Gate>{children}</Gate></Suspense></Acts></Toasts></SWRConfig>; }
-void Button;

@@ -16,6 +16,9 @@ export interface DocEntry { method: string; path: string; tag: string; summary: 
 export const apiDocs: DocEntry[] = [];
 const toSchema = (s?: ZodType) => { try { return s ? z.toJSONSchema(s, { unrepresentable: 'any', io: 'input' }) : undefined; } catch { return undefined; } };
 
+/** Plain words instead of "Invalid input: expected number, received null". Messages written on a field still win. */
+z.config({ customError: (i) => { const v = i.input; if (i.code === 'invalid_type') return v === undefined || v === null || v === '' ? 'This field is required' : i.expected === 'number' || i.expected === 'int' ? 'Enter a number' : 'This value is not valid'; if (i.code === 'too_big' && i.origin === 'string') return `Use at most ${i.maximum} characters`; if (i.code === 'too_big' && i.origin === 'number') return `Use ${i.maximum} or less`; if (i.code === 'too_small' && i.origin === 'number') return `Use ${i.minimum} or more`; if (i.code === 'invalid_value') return 'Choose one from the list'; return undefined; } });
+
 export function validate<T extends ZodType>(schema: T, data: unknown): z.infer<T> {
   const r = schema.safeParse(data);
   if (r.success) return r.data;

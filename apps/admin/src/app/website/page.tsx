@@ -1,0 +1,15 @@
+'use client';
+import { useState } from 'react';
+import { SettingsForm } from '@/components/settings-form';
+import { Page, Tabs } from '@/components/ui';
+import { STORE } from '@/lib/store';
+const link = [{ k: 'label', label: 'Text', half: true }, { k: 'link', label: 'Link', half: true, placeholder: '/offers' }], perms = ['content:write'];
+export default function Website() {
+  const [tab, setTab] = useState('announcements');
+  return <Page title="Menus and notices" intro="The bar at the top, the menu, the footer and your social pages. Categories appear in the menu by themselves." actions={<a href={STORE} target="_blank" rel="noreferrer" className="btn-line">See website</a>}><Tabs value={tab} onChange={setTab} tabs={[['announcements', 'Top bar'], ['navigation', 'Menu'], ['footer', 'Footer'], ['social', 'Social pages'], ['seo', 'Search engines']]} />
+    {tab === 'announcements' && <SettingsForm k="announcements" perms={perms} title="Top bar" intro="Short news above the menu, such as free delivery" save={(v) => ({ ...v, items: v.items.map((i: any) => ({ ...i, startsAt: i.startsAt ?? '', endsAt: i.endsAt ?? '' })) })} fields={[{ k: 'enabled', label: 'Show the bar', type: 'switch' }, { k: 'items', label: 'Messages', type: 'list', max: 10, add: 'Add message', fields: [{ k: 'text', label: 'Message' }, { k: 'link', label: 'Link', placeholder: '/offers' }, { k: 'startsAt', label: 'Starts', type: 'date', half: true, blank: '' }, { k: 'endsAt', label: 'Ends', type: 'date', half: true, blank: '' }] }]} />}
+    {tab === 'navigation' && <SettingsForm k="navigation" perms={perms} title="Extra menu links" intro="Shown after your categories" fields={[{ k: 'promoLinks', label: 'Links', type: 'list', max: 8, add: 'Add link', fields: link }]} />}
+    {tab === 'footer' && <SettingsForm k="footer" perms={perms} title="Footer" fields={[{ k: 'about', label: 'About text', type: 'area' }, { k: 'columns', label: 'Columns of links', type: 'list', max: 5, add: 'Add column', fields: [{ k: 'title', label: 'Column heading' }, { k: 'links', label: 'Links', type: 'list', max: 12, add: 'Add link', fields: link }] }, { k: 'copyright', label: 'Copyright line' }]} />}
+    {tab === 'social' && <SettingsForm k="social" perms={perms} title="Social pages" intro="Empty ones are not shown" fields={[['instagram', 'Instagram'], ['facebook', 'Facebook'], ['youtube', 'YouTube'], ['pinterest', 'Pinterest'], ['x', 'X']].map(([k, label]) => ({ k: k!, label: label!, placeholder: 'https://' }))} />}
+    {tab === 'seo' && <SettingsForm k="seo" perms={perms} title="Search engines and sharing" intro="Used on the homepage and wherever a page has no text of its own" fields={[{ k: 'title', label: 'Title' }, { k: 'description', label: 'Description', type: 'area' }, { k: 'ogImage', label: 'Picture for shared links', type: 'image', help: '1200 x 630 works best' }, { k: 'gaMeasurementId', label: 'Google Analytics ID', placeholder: 'G-XXXXXXX', help: 'Visitors are counted only after they agree to it' }]} />}</Page>;
+}

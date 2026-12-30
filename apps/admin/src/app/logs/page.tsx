@@ -1,0 +1,10 @@
+'use client';
+import { useState } from 'react';
+import { Empty, Facts, ListCard, Modal, Page, Pick, useList } from '@/components/ui';
+import { dayTime, label } from '@/lib/format';
+const text = (v: any): string => (v === null || v === undefined || v === '' ? 'empty' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+export default function Logs() {
+  const list = useList('/logs'), { q, set, data } = list, [x, setX] = useState<any>(null), keys = x ? [...new Set([...Object.keys(x.before ?? {}), ...Object.keys(x.after ?? {})])].filter((k) => !['_id', '__v', 'updatedAt', 'createdAt'].includes(k) && text(x.before?.[k]) !== text(x.after?.[k])) : [];
+  return <Page title="Activity log" intro="What staff changed, and when. Nobody can edit this list."><ListCard list={list} search="Person or words" onRow={setX} filters={<><Pick label="Everything" value={q.resource} onChange={(resource) => set({ resource })} options={(data?.resources ?? []).map((r: string) => [r, label(r)])} /><Pick label="Any action" value={q.action} onChange={(action) => set({ action })} options={(data?.actions ?? []).map((a: string) => [a, label(a)])} /></>} empty={<Empty title="Nothing yet" />} cols={[{ label: 'What happened', cell: (l) => <button type="button" className="text-left font-semibold" onClick={() => setX(l)}>{l.summary}</button> }, { label: 'Who', cell: (l) => l.actorName ?? 'System' }, { label: 'When', cell: (l) => dayTime(l.createdAt) }, { label: 'IP address', cell: (l) => l.ip }]} />
+    {x && <Modal side title={x.summary} onClose={() => setX(null)}><Facts rows={[['Who', x.actorName ?? 'System'], ['When', dayTime(x.createdAt)], ['IP address', x.ip]]} />{keys.length > 0 && <><h3 className="mt-5 mb-2 font-bold">Changes</h3><ul className="space-y-3">{keys.slice(0, 40).map((k) => <li key={k}><p className="font-semibold">{label(k.replace(/([A-Z])/g, ' $1').toLowerCase())}</p>{x.before && <p className="line-clamp-4 break-words text-mute">Before: {text(x.before[k])}</p>}{x.after && <p className="line-clamp-4 break-words">After: {text(x.after[k])}</p>}</li>)}</ul></>}</Modal>}</Page>;
+}
