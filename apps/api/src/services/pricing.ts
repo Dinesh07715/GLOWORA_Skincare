@@ -127,7 +127,7 @@ export async function quote(i: PriceInput): Promise<Quote> {
   const buyable = lines.filter((l) => !l.issue || ['insufficient_stock', 'limit'].includes(l.issue.code));
   const subtotal = buyable.reduce((a, l) => a + l.subtotal, 0), mrpTotal = buyable.reduce((a, l) => a + Math.max(l.mrp, l.unitPrice) * l.qty, 0);
 
-  const promotions: Quote['promotions'] = [], hints: string[] = [];
+  const promotions: Quote['promotions'] = [], hints: string[] = []; let prepaidOff = 0;
   let coupon: Quote['coupon'] = null;
   if (buyable.length) {
     const rank: Record<string, number> = { bundle: 0, bxgy: 1, percent: 2, fixed: 3, free_shipping: 4, free_gift: 5 };
@@ -139,7 +139,8 @@ export async function quote(i: PriceInput): Promise<Quote> {
     };
     for (const p of autos) {
       if (p.prepaidOnly && i.paymentMethod !== 'online') { hints.push(`${p.name}: applied when you pay online`); continue; }
-      const why = await apply(p); if (why?.startsWith('Add ')) hints.push(`${p.name}: ${why}`);
+      const had = promotions.length, why = await apply(p); if (p.prepaidOnly && promotions.length > had) prepaidOff += promotions.at(-1)!.amount;
+      if (why?.startsWith('Add ')) hints.push(`${p.name}: ${why}`);
     }
     if (i.couponCode) {
       const code = i.couponCode.trim().toUpperCase();
@@ -157,7 +158,9 @@ export async function quote(i: PriceInput): Promise<Quote> {
   const discountTotal = buyable.reduce((a, l) => a + l.discount, 0), merchandise = subtotal - discountTotal;
 
   const service = i.pincode ? await checkPincode(i.pincode, i.state) : null;
-  const options = buyable.length ? await shippingOptions(merchandise, service ?? undefined) : [];
+  // Paying online must never cost more: its discount does not count against the free delivery limit.
+  const reach = merchandise + prepaidOff;
+  const options = buyable.length ? await shippingOptions(reach, service ?? undefined) : [];
   const freeShip = promotions.some((p) => p.freeShipping);
   const sel = options.find((o) => o.id === i.shippingMethodId) ?? options[0];
   if (freeShip && options[0]) options[0].fee = 0;
@@ -186,7 +189,7 @@ export async function quote(i: PriceInput): Promise<Quote> {
   }
   const used = i.useWallet ? usable : 0;
   return {
-    lines, subtotal, mrpTotal, discountTotal, promotions, coupon, hints, shipping: { options, selected: sel?.id ?? null, fee, service, freeAbove, toFree: freeShip || freeAbove == null || fee === 0 ? 0 : Math.max(0, freeAbove - merchandise) },
+    lines, subtotal, mrpTotal, discountTotal, promotions, coupon, hints, shipping: { options, selected: sel?.id ?? null, fee, service, freeAbove, toFree: freeShip || freeAbove == null || fee === 0 ? 0 : Math.max(0, freeAbove - reach) },
     codFee, codAvailable: !codMessage, codMessage, taxTotal, taxSplit, taxInclusive: inclusive, total, wallet: { balance, usable, used }, amountDue: total - used, issues, count: lines.filter((l) => !l.gift).reduce((a, l) => a + l.qty, 0),
   };
 }

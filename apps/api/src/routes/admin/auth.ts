@@ -34,7 +34,9 @@ async function checkCode(a: any, code: string) {
     const delta = a.totpSecret ? authenticator.checkDelta(code, decrypt(a.totpSecret)) : null; if (delta === null || delta === undefined) return false;
     return !!(await AdminUser.updateOne({ _id: a._id, $or: [{ totpLastStep: null }, { totpLastStep: { $lt: step + delta } }] }, { $set: { totpLastStep: step + delta } })).modifiedCount;
   }
-  return !!(await AdminUser.updateOne({ _id: a._id }, { $pull: { recoveryHashes: hashToken('recovery:' + code.toUpperCase().replace(/[^A-Z0-9]/g, '')) } })).modifiedCount;
+  // The hash must be in the filter: updatedAt changes on every update, so modifiedCount alone would accept any code.
+  const h = hashToken('recovery:' + code.toUpperCase().replace(/[^A-Z0-9]/g, ''));
+  return !!(await AdminUser.updateOne({ _id: a._id, recoveryHashes: h }, { $pull: { recoveryHashes: h } })).modifiedCount;
 }
 r('post', '/login/verify', { summary: 'Staff sign-in, second step', use: [tight], body: z.object({ code: z.string().trim().min(6).max(20) }) }, async ({ req, res, body }) => {
   const t = req.cookies?.[COOKIE.admin], s: any = t && (await Session.findOne({ tokenHash: hashToken(String(t)), kind: 'admin', mfaPending: true, expiresAt: { $gt: new Date() } })); if (!s) throw unauthorized('Please sign in again');

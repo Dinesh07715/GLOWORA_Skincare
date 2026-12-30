@@ -8,7 +8,9 @@ const money = (p: number) => 'Rs. ' + (p / 100).toLocaleString('en-IN', { minimu
 const day = (d?: Date) => (d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '');
 /** The built-in PDF font covers Latin-1 only. */
 const t = (s: unknown) => String(s ?? '').replace(/₹/g, 'Rs. ').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/[^\x20-\xff\n]/g, '?');
-const pdf = (res: Response, name: string) => { const d = new PDFDocument({ size: 'A4', margin: 40, info: { Title: name } }); res.setHeader('Content-Type', 'application/pdf'); res.setHeader('Content-Disposition', `inline; filename="${name.replace(/[^\w.-]/g, '-')}.pdf"`); d.pipe(res); return d; };
+const pdf = (res: Response, name: string) => { const d = new PDFDocument({ size: 'A4', margin: 40, info: { Title: name } }); res.setHeader('Content-Type', 'application/pdf'); res.setHeader('Content-Disposition', `inline; filename="${name.replace(/[^\w.-]/g, '-')}.pdf"`); return d; };
+/** Resolves once the whole file is sent, so an error midway cannot be followed by a second response. */
+const finish = (d: PDFKit.PDFDocument, res: Response) => new Promise<void>((ok, no) => { const parts: Buffer[] = []; d.on('data', (b) => parts.push(b)); d.on('error', no); d.on('end', () => { res.end(Buffer.concat(parts)); ok(); }); d.end(); });
 const addr = (a: any) => [a.name, a.line1, a.line2, a.landmark, `${a.city}, ${a.state} ${a.pincode}`, `Phone: ${a.phone}`].filter(Boolean).map(t).join('\n');
 
 function table(d: PDFKit.PDFDocument, cols: { label: string; w: number; right?: boolean }[], rows: string[][]) {
@@ -37,7 +39,7 @@ export async function invoicePdf(res: Response, o: any) {
   row('Items', money(o.subtotal)); if (o.discountTotal) row('Discount', '- ' + money(o.discountTotal)); row('Delivery', o.shippingFee ? money(o.shippingFee) : 'Free'); if (o.codFee) row('Cash on delivery fee', money(o.codFee));
   if (o.taxSplit?.igst) row(`IGST${o.taxInclusive ? ' (included)' : ''}`, money(o.taxSplit.igst)); else { row(`CGST${o.taxInclusive ? ' (included)' : ''}`, money(o.taxSplit?.cgst ?? 0)); row(`SGST${o.taxInclusive ? ' (included)' : ''}`, money(o.taxSplit?.sgst ?? 0)); }
   row('Total', money(o.total), true); if (o.walletUsed) { row('Paid from wallet', '- ' + money(o.walletUsed)); row(o.paymentMethod === 'cod' ? 'To collect' : 'Paid', money(o.amountDue), true); }
-  d.moveDown(2).font('Helvetica').fontSize(8).fillColor('#666666').text(t(s.invoice.footer), 40, d.y, { width: 515, align: 'center' }); d.end();
+  d.moveDown(2).font('Helvetica').fontSize(8).fillColor('#666666').text(t(s.invoice.footer), 40, d.y, { width: 515, align: 'center' }); await finish(d, res);
 }
 export async function packingSlipPdf(res: Response, o: any, ship?: any) {
   const s = await getSettings(), d = pdf(res, `Packing slip ${o.number}`);
@@ -45,7 +47,7 @@ export async function packingSlipPdf(res: Response, o: any, ship?: any) {
   d.font('Helvetica-Bold').fontSize(12).text('Deliver to').font('Helvetica').text(addr(o.address)).moveDown();
   d.font('Helvetica-Bold').text(o.paymentMethod === 'cod' ? `CASH ON DELIVERY - collect ${money(o.amountDue)}` : 'PREPAID - collect nothing').moveDown();
   table(d, [{ label: 'Packed', w: 50 }, { label: 'Item', w: 285 }, { label: 'SKU', w: 130 }, { label: 'Qty', w: 50, right: true }], o.items.map((i: any) => ['[   ]', `${i.name}${i.variantTitle ? ` - ${i.variantTitle}` : ''}${i.gift ? ' (free gift)' : ''}`, i.sku, String(i.qty)]));
-  if (o.customerNote) d.moveDown().font('Helvetica-Bold').text('Customer note').font('Helvetica').text(t(o.customerNote)); d.end();
+  if (o.customerNote) d.moveDown().font('Helvetica-Bold').text('Customer note').font('Helvetica').text(t(o.customerNote)); await finish(d, res);
 }
 
 export interface Column { key: string; label: string; type?: 'money' | 'date' | 'number' | 'percent' }

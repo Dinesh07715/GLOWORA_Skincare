@@ -43,7 +43,7 @@ export function api(router: Router, tag: string, base: string, defaults: { auth:
       const body = def.body ? validate(def.body, req.body ?? {}) : (undefined as any);
       const query = def.query ? validate(def.query, req.query) : (req.query as any);
       const out = await handler({ req, res, body, query, params: req.params as Record<string, string>, customer: req.customer!, admin: req.admin! });
-      if (!res.headersSent) res.status(def.status ?? 200).json(out && typeof out === 'object' && 'items' in out && 'total' in out ? out : { data: out ?? null });
+      if (!res.headersSent) res.status(def.status ?? 200).json(out && typeof out === 'object' && 'items' in out && 'pages' in out ? out : { data: out ?? null });
     });
   };
 }
