@@ -4,7 +4,7 @@ test.describe.configure({ mode: 'parallel' });
 test('browse, search, filter and sort', async ({ page }) => {
   const bad = watch(page); await page.goto('/', { waitUntil: 'networkidle' }); await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
   const box = page.getByRole('combobox', { name: 'Search products' }).or(page.getByLabel('Search products')).first(); await box.fill('serum'); await expect(page.getByText('Morning C Serum 10%').first()).toBeVisible(); await box.press('Enter'); await expect(page).toHaveURL(/q=serum/); await expect(page.getByRole('main').getByText('Morning C Serum 10%').first()).toBeVisible();
-  await page.goto('/shop', { waitUntil: 'networkidle' }); await page.getByLabel('Sort by').first().selectOption({ label: 'Price: low to high' }).catch(() => page.getByLabel('Sort by').first().selectOption({ index: 2 })); await expect(page).toHaveURL(/sort=/);
+  await page.goto('/shop', { waitUntil: 'networkidle' }); await page.getByLabel('Sort by').first().selectOption('price_asc'); await expect(page).toHaveURL(/sort=/);
   await page.goto('/shop?q=zzzznothing'); await expect(page.getByText(/no products|nothing/i).first()).toBeVisible(); expect(bad).toEqual([]);
 });
 test('choosing a shade changes the price details and picture', async ({ page }) => {

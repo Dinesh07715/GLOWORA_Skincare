@@ -33,10 +33,11 @@ export function createApp() {
   app.use('/media', express.static(uploadDir, { immutable: true, maxAge: '365d', index: false, dotfiles: 'deny', setHeaders: (r) => r.setHeader('X-Content-Type-Options', 'nosniff') }));
 
   // Webhooks come before JSON parsing because signatures cover the exact bytes received.
+  // Shiprocket does not accept its own name inside a webhook address, so it is also reachable as /courier/tracking.
   app.post('/api/webhooks/courier/:provider', limit(600, 1, 'webhook'), express.json({ limit: '200kb' }), async (req, res) => {
     const t = String(req.headers['x-api-key'] ?? ''); if (!env.SHIPROCKET_WEBHOOK_TOKEN || !safeEqual(t, env.SHIPROCKET_WEBHOOK_TOKEN)) { res.status(401).json({ ok: false }); return; }
     const b = req.body ?? {}; if (typeof b.awb !== 'string' && typeof b.awb !== 'number') { res.json({ ok: true }); return; }
-    await courierWebhook(String(req.params.provider), { awb: String(b.awb), status: String(b.current_status ?? b.shipment_status ?? ''), at: String(b.current_timestamp ?? ''), location: b.scans?.at?.(-1)?.location ? String(b.scans.at(-1).location) : undefined }); res.json({ ok: true });
+    await courierWebhook(req.params.provider === 'tracking' ? 'shiprocket' : String(req.params.provider), { awb: String(b.awb), status: String(b.current_status ?? b.shipment_status ?? ''), at: String(b.current_timestamp ?? ''), location: b.scans?.at?.(-1)?.location ? String(b.scans.at(-1).location) : undefined }); res.json({ ok: true });
   });
   app.post('/api/webhooks/:provider', limit(600, 1, 'webhook'), express.raw({ type: '*/*', limit: '1mb' }), async (req, res) => {
     const g = gatewayByName(String(req.params.provider)); if (!g) throw notFound('Page');

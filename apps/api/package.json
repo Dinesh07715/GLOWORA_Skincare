@@ -12,7 +12,8 @@
     "test": "vitest run",
     "migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
     "seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
-    "create-admin": "tsx --env-file-if-exists=.env src/db/create-admin.ts"
+    "create-admin": "tsx --env-file-if-exists=.env src/db/create-admin.ts",
+    "docs:api": "tsx src/db/api-docs.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
