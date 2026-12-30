@@ -31,8 +31,8 @@ export function Checkout() {
   const { pay, sheet } = usePay(useCallback((n: string) => { refreshCart(); router.push(`/order/${n}?new=1`); }, [router, refreshCart]));
   if (placed) return <div className="wrap py-16" role="status"><Loading rows={2} />{sheet}</div>;
   if (!cart || me === undefined) return <div className="wrap py-10"><Loading /></div>;
-  if (!cart.lines.length) return <div className="wrap py-10"><Empty title="Your bag is empty" action="Start shopping" href="/shop" /></div>;
-  if (!me && !f.guestCheckout) return <div className="wrap py-10"><Empty title="Sign in to check out" text="Your bag will be waiting." action="Sign in" href="/login?next=/checkout" /></div>;
+  if (!cart.lines.length) return <div className="wrap py-10"><Empty page title="Your bag is empty" action="Start shopping" href="/shop" /></div>;
+  if (!me && !f.guestCheckout) return <div className="wrap py-10"><Empty page title="Sign in to check out" text="Your bag will be waiting." action="Sign in" href="/login?next=/checkout" /></div>;
   const noShip = q?.shipping.service && !q.shipping.service.serviceable, noPay = !f.online && q && !q.codAvailable;
   const place = async (e: React.FormEvent) => {
     e.preventDefault(); if (!q || quoting) return; setErr(''); setErrs({}); setBusy(true);

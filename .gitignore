@@ -9,3 +9,7 @@ coverage
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
+uploads-e2e
+test-results
+playwright-report
+e2e/.auth

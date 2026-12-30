@@ -51,6 +51,9 @@ export async function requestReturn(o: any, i: { items: { item: string; qty: num
   });
 }
 
+/** Keeps the return parcel in step with its request. A parcel that has already arrived is left alone. */
+export const closeParcel = (id: any, status: 'delivered' | 'cancelled', description: string, session: any) => Shipment.updateMany({ returnRequest: id, status: { $nin: ['delivered', 'cancelled'] } }, { $set: { status }, $push: { events: { status, description, at: new Date() } } }, { session });
+
 export async function updateReturn(id: string, to: string, i: { by: string; note?: string; items?: { item: string; receivedQty: number; condition: 'sellable' | 'damaged' | 'missing' }[]; amount?: number; canApproveRefund?: boolean }) {
   const s = await getSettings();
   return tx(async (session) => {
@@ -80,7 +83,9 @@ export async function updateReturn(id: string, to: string, i: { by: string; note
     if (i.note && ['info_needed', 'rejected'].includes(to)) r.messages.push({ from: 'store', text: i.note, at: new Date() });
     await r.save({ session });
     if (['approved', 'rejected', 'info_needed', 'received'].includes(to)) await notify({ event: `return_${to}`, to: o.contact, customer: o.customer, order: o._id, key: `ret:${r._id}:${to}:${r.history.length}`, vars: { name: o.contact.name, order: o.number, number: r.number, note: i.note }, session });
-    if (to === 'approved') await Shipment.create([{ order: o._id, orderNumber: o.number, direction: 'return', provider: 'manual', status: 'created', by: i.by }], { session });
+    if (to === 'approved') await Shipment.create([{ order: o._id, orderNumber: o.number, direction: 'return', returnRequest: r._id, provider: 'manual', status: 'created', by: i.by }], { session });
+    if (to === 'received') await closeParcel(r._id, 'delivered', 'Parcel received', session);
+    if (to === 'rejected') await closeParcel(r._id, 'cancelled', 'Return not accepted', session);
     return r;
   });
 }

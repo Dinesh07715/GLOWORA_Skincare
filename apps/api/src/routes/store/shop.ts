@@ -12,7 +12,7 @@ import { available, cardsByIds, syncProduct } from '../../services/catalog.js';
 import { cancelOrder, customerCanCancel, placeOrder } from '../../services/orders.js';
 import { confirmFromBrowser, handleWebhook, startPayment } from '../../services/payments.js';
 import { gateway, simulateTestPayment } from '../../providers/payment.js';
-import { requestReturn, returnableItems } from '../../services/returns.js';
+import { closeParcel, requestReturn, returnableItems } from '../../services/returns.js';
 import { getSettings } from '../../services/settings.js';
 import { saveImage } from '../../services/media.js';
 import { invoicePdf } from '../../services/documents.js';
@@ -98,7 +98,7 @@ r('post', '/orders/:number/cancel', { summary: 'Cancel, or ask the store to canc
 });
 r('post', '/orders/:number/return', { summary: 'Request a return', status: 201, body: z.object({ items: z.array(z.object({ item: zId, qty: z.number().int().min(1).max(50) })).min(1).max(50), reason: zReq(100), details: zText(1000).optional(), images: z.array(z.string().max(500)).max(5).default([]), refundTo: z.enum(['original', 'wallet']).default('original') }) }, async ({ req, params, body }) => { const t = await requestReturn(await ownOrder(req, params.number!), body); return { number: t.number }; });
 r('post', '/orders/:number/returns/:returnId/reply', { summary: 'Answer a question about a return', body: z.object({ text: zReq(1000) }) }, async ({ req, params, body }) => { const o = await ownOrder(req, params.number!), t: any = await ReturnRequest.findOne({ _id: params.returnId, order: o._id }); if (!t) throw notFound('Return'); if (t.status !== 'info_needed') throw conflict('This return is not waiting for an answer'); t.messages.push({ from: 'customer', text: body.text, at: new Date() }); t.status = 'requested'; t.history.push({ status: 'requested', by: o.contact.name, note: 'Customer replied', at: new Date() }); await t.save(); });
-r('post', '/orders/:number/returns/:returnId/cancel', { summary: 'Withdraw a return' }, async ({ req, params }) => { const o = await ownOrder(req, params.number!), t: any = await ReturnRequest.findOneAndUpdate({ _id: params.returnId, order: o._id, status: { $in: ['requested', 'info_needed', 'approved'] } }, { $set: { status: 'cancelled' }, $push: { history: { status: 'cancelled', by: o.contact.name, at: new Date() } } }); if (!t) throw conflict('This return can no longer be withdrawn'); });
+r('post', '/orders/:number/returns/:returnId/cancel', { summary: 'Withdraw a return' }, async ({ req, params }) => { const o = await ownOrder(req, params.number!), t: any = await ReturnRequest.findOneAndUpdate({ _id: params.returnId, order: o._id, status: { $in: ['requested', 'info_needed', 'approved'] } }, { $set: { status: 'cancelled' }, $push: { history: { status: 'cancelled', by: o.contact.name, at: new Date() } } }); if (!t) throw conflict('This return can no longer be withdrawn'); await closeParcel(t._id, 'cancelled', 'Return withdrawn', undefined); });
 r('post', '/uploads', { summary: 'Upload photos for a review or return', auth: 'customer', use: [limit(30, 60, 'upload'), uploadImages] }, async ({ req, customer }) => { const files = (req.files as any[]) ?? []; if (!files.length) throw badRequest('Choose a photo'); if (files.length > 5) throw badRequest('Upload up to 5 photos'); const out = []; for (const f of files) out.push((await saveImage(f.buffer, f.originalname, `Customer ${customer.email}`)).url); return { urls: out }; });
 
 /* ---------- Addresses ---------- */

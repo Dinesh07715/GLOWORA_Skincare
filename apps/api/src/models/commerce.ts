@@ -86,7 +86,7 @@ usage.index({ promotion: 1, email: 1 });
 export const CouponUsage = model<any>('CouponUsage', usage);
 
 const shipment = mk({
-  order: ref('Order', { required: true }), orderNumber: String, provider: { type: String, default: 'manual' }, direction: { type: String, enum: ['forward', 'return'], default: 'forward' }, courier: String, awb: String, trackingUrl: String, labelUrl: String, providerOrderId: String, providerShipmentId: String, status: { type: String, enum: ['created', 'awb_assigned', 'shipped', 'in_transit', 'out_for_delivery', 'delivered', 'failed', 'rto', 'cancelled'], default: 'created' }, weightGrams: Number, events: [{ status: String, description: String, location: String, at: Date, _id: false }], error: String, by: String,
+  order: ref('Order', { required: true }), orderNumber: String, provider: { type: String, default: 'manual' }, direction: { type: String, enum: ['forward', 'return'], default: 'forward' }, returnRequest: ref('ReturnRequest'), courier: String, awb: String, trackingUrl: String, labelUrl: String, providerOrderId: String, providerShipmentId: String, status: { type: String, enum: ['created', 'awb_assigned', 'shipped', 'in_transit', 'out_for_delivery', 'delivered', 'failed', 'rto', 'cancelled'], default: 'created' }, weightGrams: Number, events: [{ status: String, description: String, location: String, at: Date, _id: false }], error: String, by: String,
 });
 shipment.index({ order: 1 });
 shipment.index({ awb: 1 });
