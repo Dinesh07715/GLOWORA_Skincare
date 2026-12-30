@@ -57,7 +57,7 @@ r('get', '/home', { summary: 'Homepage sections with their content' }, async () 
       case 'collection': { const c: any = s.collection_ && (await Collection.findOne({ _id: s.collection_, active: true, ...live }).lean()); if (c) d = { link: s.link || `/collections/${c.slug}`, products: await collectionCards(c, n) }; break; }
       case 'featured_collections': d = { collections: (s.collections.length ? await activeCollections({ _id: { $in: s.collections } }) : await activeCollections({ kind: { $in: ['featured', 'seasonal', 'festival', 'campaign'] } })).slice(0, n).map((c: any) => ({ id: c._id, name: c.name, slug: c.slug, image: c.image ?? c.banner, description: c.description })) }; break;
       case 'products': d = { products: await cardsByIds(s.products, n) }; break;
-      case 'recommended': d = { products: await findCards({ ...LISTED, inStock: true }, SORTS.rating, n) }; break;
+      case 'recommended': d = { products: await findCards({ ...LISTED, inStock: true, ratingCount: { $gt: 0 } }, SORTS.rating, n) }; break;
       case 'pairs': d = { pairs: await pairs(n) }; break;
       case 'offers': d = { offers: (await offers()).filter((p) => p.type !== 'bundle').slice(0, n).map(publicOffer) }; break;
       case 'rich_text': d = { body: s.body }; break;
@@ -119,7 +119,7 @@ r('get', '/products/:slug', { summary: 'Everything on a product page' }, async (
   void Product.updateOne({ _id: p._id }, { $inc: { viewCount: 1 } }).exec().catch(() => {});
   const vs: any[] = await Variant.find({ product: p._id, active: true, archivedAt: null }).sort({ order: 1, _id: 1 }).lean(), s = await getSettings(), now = new Date();
   const catIds = p.categories.map((c: any) => c._id);
-  const near = [...new Set(p.categories.flatMap((c: any) => [c._id, ...(c.ancestors ?? []).map((a: any) => a._id)]).map(String))];
+  const near = [...new Set(p.categories.flatMap((c: any) => [c._id, ...(c.ancestors ?? []).map((a: any) => a._id)].map(String)))] as string[];
   const [related, together, dist, ofs] = await Promise.all([
     p.related?.length ? cardsByIds(p.related, 10) : similar(p._id, catIds, near), cardsByIds(p.boughtTogether ?? [], 3),
     Review.aggregate([{ $match: { product: p._id, status: 'approved' } }, { $group: { _id: '$rating', n: { $sum: 1 } } }]), offers(),

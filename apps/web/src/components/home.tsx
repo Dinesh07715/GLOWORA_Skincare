@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Copy, Pause, Play } from 'lucide-react';
 import { api, errText, recent } from '@/lib/api';
 import { cx, day, inr } from '@/lib/format';
@@ -36,7 +36,7 @@ export function OfferCards({ offers }: { offers: Offer[] }) {
 export function PairCards({ pairs }: { pairs: Pair[] }) {
   const { setCart, setDrawer, toast } = useStore(), [busy, setBusy] = useState('');
   const add = async (p: Pair) => { setBusy(p.id); try { setCart(await api('/cart/bundle', { body: { variantIds: p.items.map((i) => i.quickVariant) } })); setDrawer(true); } catch (e) { toast(errText(e), 'bad'); } setBusy(''); };
-  return <ul className="grid gap-5 lg:grid-cols-2">{pairs.map((p) => <li key={p.id} className="rounded-2xl border border-line p-5"><div className="flex items-start gap-3">{p.items.map((i, k) => <div key={i.id} className="flex flex-1 items-start gap-3">{k > 0 && <span aria-hidden className="mt-[22%] text-2xl text-mute">+</span>}<Link href={`/product/${i.slug}`} className="min-w-0 flex-1 text-[15px] font-medium"><span className="relative mb-2 block aspect-square overflow-hidden rounded-xl"><Pic src={i.images[0]?.url} alt="" sizes="(min-width:1024px) 22vw, 42vw" className="object-cover" /></span>{i.name}</Link></div>)}</div>
+  return <ul className="grid gap-5 lg:grid-cols-2">{pairs.map((p) => <li key={p.id} className="rounded-2xl border border-line p-5"><div className="flex items-start gap-3">{p.items.map((i, k) => <Fragment key={i.id}>{k > 0 && <span aria-hidden className="mt-[18%] text-2xl text-mute">+</span>}<Link href={`/product/${i.slug}`} className="min-w-0 flex-1 text-[15px] font-medium"><span className="relative mb-2 block aspect-square overflow-hidden rounded-xl"><Pic src={i.images[0]?.url} alt="" sizes="(min-width:1024px) 22vw, 42vw" className="object-cover" /></span>{i.name}</Link></Fragment>)}</div>
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4"><div><h3 className="font-semibold">{p.name}</h3><p><strong>{inr(p.price)}</strong> <s className="text-sm text-mute">{inr(p.worth)}</s>{p.worth > p.price && <span className="ml-1 text-sm font-semibold text-good">Save {inr(p.worth - p.price)}</span>}</p></div><Button busy={busy === p.id} onClick={() => void add(p)}>Add both</Button></div></li>)}</ul>;
 }
 export function RecentlyViewed({ title = 'Recently viewed', not }: { title?: string; not?: string }) { const [ids, set] = useState<string[]>([]); useEffect(() => set(recent.read().filter((x) => x !== not)), [not]); return ids.length ? <ByIds ids={ids} title={title} /> : null; }
