@@ -18,10 +18,12 @@
     "migrate": "npm run migrate -w @glowora/api",
     "seed": "npm run seed -w @glowora/api",
     "e2e": "playwright test",
-    "docs:api": "npm run docs:api -w @glowora/api"
+    "docs:api": "npm run docs:api -w @glowora/api",
+    "local": "node scripts/local.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.63.0"
+    "@playwright/test": "^1.63.0",
+    "mongodb-memory-server-core": "^12.1.0"
   },
   "overrides": {
     "exceljs": {

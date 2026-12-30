@@ -7,7 +7,7 @@ Last full run: 30 December 2026, on a development machine with Node.js 22, Mongo
 | Type checks, all three apps | No errors |
 | Production builds, all three apps | Succeed. The API and worker were started in production mode |
 | API tests (`npm test`) | 80 of 80 pass |
-| Browser tests (`npm run e2e`) | 44 of 44 pass |
+| Browser tests (`npm run e2e`) | 45 of 45 pass |
 | Known security problems in packages (`npm audit`) | 0 |
 
 ## What the browser tests do
@@ -36,6 +36,7 @@ Last full run: 30 December 2026, on a development machine with Node.js 22, Mongo
 - Refund progress did not refresh on the dashboard.
 - Net revenue took the tax on refunded items off twice.
 - Empty delivery areas said "Nothing matches" instead of inviting you to add one.
+- Pressing Apply on a coupon at checkout also submitted the order form.
 - New sections and banners appeared near the top instead of last.
 
 ## Not tested
