@@ -10,14 +10,14 @@ An online beauty store: a customer website, a staff dashboard and the API behind
 
 ## Run it on your computer
 
-You need Node.js 22 or newer, and MongoDB as a replica set (payments and stock use transactions). MongoDB Atlas always is one. With Docker:
+Install [Node.js](https://nodejs.org) 22 or newer and [Git](https://git-scm.com). Then:
 
 ```bash
-docker run -d --name glowora-mongo -p 127.0.0.1:27017:27017 mongo:8 --replSet rs0
+git clone https://github.com/Dinesh07715/GLOWORA_Skincare.git
 ```
 
 ```bash
-docker exec glowora-mongo mongosh --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'127.0.0.1:27017'}]})"
+cd GLOWORA_Skincare
 ```
 
 ```bash
@@ -25,35 +25,28 @@ npm install
 ```
 
 ```bash
-cp apps/api/.env.example apps/api/.env && cp apps/web/.env.example apps/web/.env && cp apps/admin/.env.example apps/admin/.env
+npm run local
 ```
 
-Set `APP_SECRET` in `apps/api/.env` to 32 or more random characters. Then load the demo store:
+The last command starts the database, the API, the website and the dashboard, and loads a demo store. The first start downloads MongoDB, so it takes longer. On Windows, use Command Prompt if PowerShell refuses to run `npm`.
 
-```bash
-npm run seed
-```
+| | |
+|---|---|
+| Website | http://localhost:3000 |
+| Dashboard | http://localhost:3001 |
+| Dashboard sign-in | `admin@glowora.local` / `GlowAdmin#2026` (demo data only) |
 
-Start each part in its own terminal:
+Press `Ctrl+C` to stop. Your changes are kept in `.local/db`. To start fresh, stop the store and delete the `.local/db` folder.
 
-```bash
-npm run dev:api
-```
+**Using your own MongoDB:** set `MONGODB_URI` in `apps/api/.env`. It must be a replica set, which MongoDB Atlas always is. `npm run local` then uses it and does not load the demo store. Run `npm run seed` if you want it.
 
-```bash
-npm run dev:web
-```
-
-```bash
-npm run dev:admin
-```
-
-The demo dashboard sign-in is `admin@glowora.local` with `GlowAdmin#2026`. It exists only in the demo data, and the demo data refuses to load in production.
+**Starting the parts one by one:** `npm run dev:api`, `npm run dev:web` and `npm run dev:admin`, with a `.env` in each app copied from its `.env.example`.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
+| `npm run local` | Runs the whole store on your computer |
 | `npm run typecheck` | Checks types in all three apps |
 | `npm test` | API tests on a temporary database |
 | `npm run build` | Production builds |
