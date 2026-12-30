@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+@theme {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --color-primary: #6b1d3a; --color-ink: #211a1e; --color-mute: #6a5f65; --color-line: #e6e0e3; --color-page: #f7f5f6; --color-tint: #f8eef2; --color-good: #1c6b43; --color-goodbg: #e6f3ec; --color-warn: #855200; --color-warnbg: #fdf1da; --color-bad: #b3261e; --color-badbg: #fce9e7; --color-info: #1f5a9c; --color-infobg: #e8f0fa;
+}
+@layer base {
+  html { -webkit-text-size-adjust: 100% } html:has(dialog[open]) { overflow: hidden }
+  body { @apply bg-page text-ink font-sans text-[15px] leading-normal antialiased }
+  button, select, summary { cursor: pointer } button:disabled { cursor: not-allowed }
+  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px }
+  dialog { @apply m-0 max-h-none max-w-none text-ink } dialog::backdrop { background: rgb(33 26 30 / .45) }
+}
+@layer components {
+  .btn, .btn-primary, .btn-line, .btn-danger, .btn-text { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-semibold whitespace-nowrap transition-colors disabled:opacity-50 }
+  .btn-primary { @apply bg-primary text-white hover:bg-[#83284a] } .btn-line { @apply border border-[#cfc6ca] bg-white hover:bg-page } .btn-danger { @apply bg-bad text-white hover:bg-[#8f1e17] } .btn-text { @apply px-2 text-primary hover:bg-tint }
+  .field { @apply h-10 w-full rounded-lg border border-[#bfb5ba] bg-white px-3 text-[15px] outline-none placeholder:text-mute/70 focus:border-primary focus:ring-1 focus:ring-primary disabled:bg-page disabled:text-mute aria-[invalid=true]:border-bad }
+  textarea.field { @apply h-auto py-2 } .card { @apply rounded-xl border border-line bg-white } .link { @apply font-semibold text-primary underline-offset-4 hover:underline }
+  .skeleton { @apply animate-pulse rounded-lg bg-[#ece7e9] }
+  .rich h2 { font-size: 1.3em; font-weight: 700; margin: .9em 0 .4em } .rich h3 { font-size: 1.1em; font-weight: 700; margin: .9em 0 .4em } .rich p { margin: .5em 0 } .rich ul { list-style: disc; padding-left: 1.4em } .rich ol { list-style: decimal; padding-left: 1.4em } .rich a { color: var(--color-primary); text-decoration: underline } .rich img { max-width: 100% }
+  .grid-table { @apply w-full text-left } .grid-table th { @apply border-b border-line px-4 py-2.5 text-[13px] font-semibold text-mute whitespace-nowrap } .grid-table td { @apply border-b border-line px-4 py-3 align-middle } .grid-table tbody tr:last-child td { border-bottom: 0 }
+}
+@media (max-width: 700px) {
+  .grid-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden } .grid-table, .grid-table tbody { display: block } .grid-table tr { display: block; padding: .75rem 1rem; border-bottom: 1px solid var(--color-line) } .grid-table tbody tr:last-child { border-bottom: 0 }
+  .grid-table td { display: flex; justify-content: space-between; gap: 1rem; border: 0; padding: .25rem 0; text-align: right } .grid-table td::before { content: attr(data-label); color: var(--color-mute); font-size: 13px; text-align: left; flex-shrink: 0 } .grid-table td[data-label=''] { justify-content: flex-start; text-align: left } .grid-table td[data-label='']::before { display: none } .grid-table td:empty { display: none }
+}
+@media print { .no-print { display: none !important } body { background: #fff } main { padding: 0 !important } .card { border: 0 } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important } }
