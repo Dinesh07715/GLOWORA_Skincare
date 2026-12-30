@@ -4,7 +4,7 @@ import multer from 'multer';
 import mongoose from 'mongoose';
 import { env, isTest } from '../config/env.js';
 import { AppError } from '../lib/errors.js';
-import { hashToken } from '../lib/crypto.js';
+import { hashToken, safeEqual } from '../lib/crypto.js';
 import { logger } from '../lib/logger.js';
 import { AdminUser, Customer, Session } from '../models/index.js';
 import { COOKIE, type Kind } from '../services/auth.js';
@@ -28,7 +28,7 @@ export const csrf: RequestHandler = (req, _res, next) => {
 };
 export const allowedOrigins = [...origins];
 
-export const limit = (max: number, minutes: number, name: string): RequestHandler => rateLimit({ windowMs: minutes * 60_000, limit: max, standardHeaders: 'draft-7', legacyHeaders: false, skip: () => isTest && !process.env.TEST_RATE_LIMIT, handler: (_q, _s, next) => next(new AppError(429, 'rate_limited', 'Too many requests. Please wait a moment and try again')), message: name });
+export const limit = (max: number, minutes: number, name: string): RequestHandler => rateLimit({ windowMs: minutes * 60_000, limit: max, standardHeaders: 'draft-7', legacyHeaders: false, skip: (q) => (isTest && !process.env.TEST_RATE_LIMIT) || (q.method === 'GET' && !!env.INTERNAL_API_KEY && safeEqual(String(q.headers['x-internal-key'] ?? ''), env.INTERNAL_API_KEY)), handler: (_q, _s, next) => next(new AppError(429, 'rate_limited', 'Too many requests. Please wait a moment and try again')), message: name });
 
 const files = (mb: number) => multer({ storage: multer.memoryStorage(), limits: { fileSize: mb * 1024 * 1024, files: 10, fields: 10 } });
 export const uploadImages = files(8).array('files', 10);

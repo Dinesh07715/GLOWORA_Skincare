@@ -8,6 +8,7 @@ const schema = z.object({
   PORT: z.coerce.number().default(4000),
   MONGODB_URI: z.string().min(1).default('mongodb://127.0.0.1:27017/glowora?replicaSet=rs0'),
   APP_SECRET: z.string().default('dev-only-secret-change-me-dev-only-secret'),
+  INTERNAL_API_KEY: opt,
   STORE_URL: z.string().url().default('http://localhost:3000'),
   ADMIN_URL: z.string().url().default('http://localhost:3001'),
   API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
@@ -15,7 +16,6 @@ const schema = z.object({
   RUN_WORKER_IN_API: bool(true),
   LOG_LEVEL: z.string().default('info'),
   UPLOAD_DIR: z.string().default('./uploads'),
-  REVALIDATE_SECRET: opt,
   // Payments
   PAYMENT_TEST_MODE: bool(false),
   RAZORPAY_KEY_ID: opt, RAZORPAY_KEY_SECRET: opt, RAZORPAY_WEBHOOK_SECRET: opt,

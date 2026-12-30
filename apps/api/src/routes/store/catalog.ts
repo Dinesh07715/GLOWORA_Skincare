@@ -107,14 +107,21 @@ r('get', '/search/suggest', { summary: 'Search suggestions', use: [limit(120, 1,
 });
 r('get', '/products/by-ids', { summary: 'Product cards for a list of ids', query: z.object({ ids: list(24).pipe(z.array(zId)) }) }, async ({ query }) => ({ products: await cardsByIds(query.ids) }));
 
+/** Same category first, then the wider family (all of Lips for a lipstick). */
+async function similar(self: any, own: any[], family: string[]) {
+  const sort = { inStock: -1, soldCount: -1, _id: 1 }, a = await findCards({ ...LISTED, _id: { $ne: self }, categories: { $in: own } }, sort, 10); if (a.length >= 5) return a;
+  const cats = await Category.find({ $or: [{ _id: { $in: family } }, { ancestors: { $in: family } }], active: true }).distinct('_id');
+  return [...a, ...(await findCards({ ...LISTED, _id: { $nin: [self, ...a.map((x) => x.id)] }, categories: { $in: cats } }, sort, 10 - a.length))];
+}
 r('get', '/products/:slug', { summary: 'Everything on a product page' }, async ({ params }) => {
   const p: any = await Product.findOne({ slug: params.slug, ...LIVE, visibility: { $ne: 'hidden' } }).populate('brand', 'name slug logo active').populate({ path: 'categories', select: 'name slug ancestors active returnable', populate: { path: 'ancestors', select: 'name slug' } }).lean();
   if (!p) throw notFound('Product');
   void Product.updateOne({ _id: p._id }, { $inc: { viewCount: 1 } }).exec().catch(() => {});
   const vs: any[] = await Variant.find({ product: p._id, active: true, archivedAt: null }).sort({ order: 1, _id: 1 }).lean(), s = await getSettings(), now = new Date();
   const catIds = p.categories.map((c: any) => c._id);
+  const near = [...new Set(p.categories.flatMap((c: any) => [c._id, ...(c.ancestors ?? []).map((a: any) => a._id)]).map(String))];
   const [related, together, dist, ofs] = await Promise.all([
-    p.related?.length ? cardsByIds(p.related, 10) : findCards({ ...LISTED, _id: { $ne: p._id }, categories: { $in: catIds } }, { inStock: -1, soldCount: -1 }, 10), cardsByIds(p.boughtTogether ?? [], 3),
+    p.related?.length ? cardsByIds(p.related, 10) : similar(p._id, catIds, near), cardsByIds(p.boughtTogether ?? [], 3),
     Review.aggregate([{ $match: { product: p._id, status: 'approved' } }, { $group: { _id: '$rating', n: { $sum: 1 } } }]), offers(),
   ]);
   const chain = p.categories.map((c: any) => [...(c.ancestors ?? []), c]).sort((a: any, b: any) => b.length - a.length)[0] ?? [];
