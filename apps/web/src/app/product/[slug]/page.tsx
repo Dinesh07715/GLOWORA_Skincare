@@ -16,5 +16,5 @@ export default async function ProductPage({ params }: Props) {
   const crumbs = p.breadcrumbs.map((b) => ({ name: b.name, href: `/category/${b.slug}` }));
   return <><JsonLd data={[{ '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: p.shortDescription, sku: p.variants[0]?.sku, image: p.images.map((i) => absolute(i.url)), ...(p.brand ? { brand: { '@type': 'Brand', name: p.brand.name } } : {}), ...(p.reviews ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: p.rating, reviewCount: p.reviews } } : {}), offers: p.variants.map(offer) }, { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ name: 'Home', href: '/' }, ...crumbs, { name: p.name, href: `/product/${p.slug}` }].map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: SITE + c.href })) }]} />
     <div className="wrap"><Crumbs items={[...crumbs, { name: p.name }]} /><Suspense><ProductView p={p} offers={d.offers} together={d.boughtTogether} /></Suspense></div>
-    <Reviews p={p} /><Rail title="You may also like" products={d.related} /><RecentlyViewed not={p.id} /></>;
+    <Reviews p={p} /><Rail title="You may also like" centred products={d.related} /><RecentlyViewed not={p.id} /></>;
 }

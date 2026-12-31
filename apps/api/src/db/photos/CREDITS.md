@@ -7,7 +7,7 @@ They show generic products, **not Glowora's own**. Replace them with photographs
 | Files | Source |
 | --- | --- |
 | cat-tools, wide-tools | https://www.pexels.com/photo/205923/ |
-| hero-lipstick, hero-lipstick-mobile, wide-lips | https://www.pexels.com/photo/1625037/ |
+| hero-lipstick, wide-lips | https://www.pexels.com/photo/1625037/ |
 | mascara | https://www.pexels.com/photo/3373728/ |
 | mascara-2 | https://www.pexels.com/photo/3373734/ |
 | liquid-lipstick, liquid-lipstick-2 | https://www.pexels.com/photo/3373746/ |
@@ -33,7 +33,7 @@ They show generic products, **not Glowora's own**. Replace them with photographs
 | kajal | https://www.pexels.com/photo/12323053/ |
 | col-humid | https://www.pexels.com/photo/13516791/ |
 | brush-2 | https://www.pexels.com/photo/15898033/ |
-| cream, cream-2, hero-skin, hero-skin-mobile, wide-skincare | https://www.pexels.com/photo/27544670/ |
+| cream, cream-2, hero-skin, wide-skincare | https://www.pexels.com/photo/27544670/ |
 | cat-face, compact-2 | https://www.pexels.com/photo/31674676/ |
 | bath-salt | https://www.pexels.com/photo/6037892/ |
 | blog-brushes | https://www.pexels.com/photo/205923/ |
@@ -41,7 +41,7 @@ They show generic products, **not Glowora's own**. Replace them with photographs
 | blog-perfume, perfume-frost, strip-scent, wide-fragrance | https://www.pexels.com/photo/34089130/ |
 | body-milk | https://www.pexels.com/photo/8015462/ |
 | body-mist | https://www.pexels.com/photo/6800931/ |
-| body-oil, hero-bath-mobile, hero-bath, wide-bath | https://www.pexels.com/photo/8709580/ |
+| body-oil, hero-bath, wide-bath | https://www.pexels.com/photo/8709580/ |
 | body-wash-2 | https://www.pexels.com/photo/8015790/ |
 | body-wash | https://www.pexels.com/photo/8015764/ |
 | bronzer | https://www.pexels.com/photo/40402951/ |
@@ -64,7 +64,7 @@ They show generic products, **not Glowora's own**. Replace them with photographs
 | gua-sha-2 | https://www.pexels.com/photo/5927767/ |
 | gua-sha | https://www.pexels.com/photo/5928031/ |
 | hand-cream | https://www.pexels.com/photo/12035711/ |
-| hero-fragrance-mobile, hero-fragrance, perfume-sand | https://www.pexels.com/photo/8361544/ |
+| hero-fragrance, perfume-sand | https://www.pexels.com/photo/8361544/ |
 | honey-soap | https://www.pexels.com/photo/6187540/ |
 | jade | https://www.pexels.com/photo/6766261/ |
 | lipliner-2, nude-lipstick-2 | https://www.pexels.com/photo/7256118/ |

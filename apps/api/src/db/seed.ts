@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import { isProd } from '../config/env.js';
 import { connect, disconnect } from './connect.js';
 import { migrate } from './migrate.js';
-import { AdminUser, Banner, BlogPost, Brand, Category, Collection, HomeSection, Product, Promotion, Role, Variant } from '../models/index.js';
+import { AdminUser, AuditLog, Banner, BlogPost, Brand, Category, Collection, HomeSection, Product, Promotion, Role, Variant } from '../models/index.js';
 import { photo, smear, tint, withSample } from './photos.js';
 import { cloudinaryConfigured, saveImage } from '../services/media.js';
 import { more } from './demo-more.js';
@@ -17,7 +17,7 @@ import { addDays, slugify } from '../lib/util.js';
 /* Demo store: products, content and offers, but never fake orders, customers, payments or reviews.
    Safe to run again: it adds what is missing and never changes anything that is already there.
    --auto (used by "npm run local") does it once per version, so products the owner deletes do not come back at the next start. */
-const VERSION = 2, auto = process.argv.includes('--auto');
+const VERSION = 3, auto = process.argv.includes('--auto');
 if (isProd && process.env.ALLOW_DEMO_STORE !== 'yes') { console.error('This is a live store, so the demo products were not added. To hand over a filled store, set ALLOW_DEMO_STORE=yes for this one command. See docs/DEPLOYMENT.md'); process.exit(1); }
 if (isProd && !cloudinaryConfigured()) { console.error('Set the Cloudinary keys first. Without them the demo pictures would be lost at the next deployment.'); process.exit(1); }
 await connect(); await migrate();
@@ -118,19 +118,33 @@ const pick = (kind: string, items: string[]) => Collection.updateOne({ kind, mod
 if (first || !mark) {
   await pick('best_sellers', ['Velvet Hour Matte Lipstick', 'Open Sky Daily Sunscreen', 'Second Skin Foundation', 'Morning C Serum 10%', 'Night Shift Kajal', 'Full Kit Brush Set', 'Cover Story Concealer', 'Dune Eau de Parfum', 'Even Keel Niacinamide Serum 10%', 'Cushion Lip Balm', 'Rosehip Evening Oil', 'Soft Linen Body Wash']);
   await pick('trending', ['Glass Slip Lip Gloss', 'Rose Quartz Roller Set', 'First Rain Eau de Parfum', 'Petal Press Powder Blush', 'Stardust Loose Pigment', 'Second Wind Eye Patches', 'Night Market Shimmer Polish', 'Rose Bath Salt', 'Bounce Makeup Sponge Set', 'Colour Theory Eye Pencil', 'Neem and Petal Soap', 'Bare Truth Cream Lipstick']);
-  await HomeSection.updateOne({ type: 'featured_collections', limit: 3 }, { $set: { limit: 6 } });
+  }
+// One row for each of these categories, filled by itself with whatever is in the category.
+const shelf = (name: string, pic: string, wide: string) => add(Collection, { slug: `${slugify(name)}-picks` }, async () => ({ name: `${name} picks`, kind: 'custom', mode: 'rule', rules: { categories: [catId[name]._id], sort: 'newest', limit: 24 }, image: await shot(`col-${pic}`), banner: await shot(`wide-${wide}`), description: '' }));
+const face = await shelf('Face', 'face', 'face'), lips = await shelf('Lips', 'reds', 'lips'), eyes = await shelf('Eyes', 'face', 'eyes');
+const row = (c: any, x: any) => add(HomeSection, { type: 'collection', collection_: c._id }, () => ({ limit: 10, order: 50, ...x }));
+const tiles = await add(HomeSection, { type: 'categories', style: 'tiles' }, () => ({ title: 'Shop by range', limit: 12, order: 50, categories: ['Foundation', 'Concealer', 'Lipstick', 'Liquid Lipstick', 'Kajal', 'Mascara', 'Eyeshadow', 'Highlighter and Bronzer', 'Nail Polish', 'Serums', 'Perfumes', 'Brushes'].map((k) => catId[k]._id) }));
+const about = await add(HomeSection, { type: 'rich_text', title: 'About us' }, () => ({ order: 50, body: '<p>Glowora makes colour and care for Indian skin and Indian weather: shades that suit deeper undertones, and textures that sit well in heat and humidity.</p><p><a href="/pages/about-us">Read more</a></p>' }));
+const own = { glow: await row(glow, { title: 'Lit from within' }), scent: await row(scent, { title: 'The scent shelf', style: 'dark' }), face: await row(face, { title: 'Face', link: '/category/face' }), lips: await row(lips, { title: 'Lips', link: '/category/lips' }), eyes: await row(eyes, { title: 'Eyes', link: '/category/eyes' }), clear: await row(clear, { title: 'Skincare', link: '/category/skincare' }), slow: await row(slow, { title: 'Slow Sunday' }) };
+// The homepage is arranged once per version, and only while nobody has edited it in the dashboard.
+if ((mark?.version ?? 0) < 3 && !(await AuditLog.exists({ resource: 'Homepage section' }))) {
+  const kind = async (type: string) => (await HomeSection.findOne({ type, style: { $ne: 'tiles' } }))?._id;
+  const order = [await kind('categories'), await kind('hero'), await kind('best_sellers'), own.glow._id, own.scent._id, own.face._id, own.lips._id, own.eyes._id, await kind('banner_strip'), await kind('trending'), own.clear._id, await kind('new_arrivals'), own.slow._id, await kind('daily_deals'), await kind('pairs'), await kind('featured_collections'), tiles._id, await kind('campaign'), await kind('offers'), await kind('recommended'), await kind('recently_viewed'), await kind('reviews'), await kind('blog'), about._id, await kind('newsletter')].filter(Boolean);
+  for (const [k, x] of order.entries()) await HomeSection.updateOne({ _id: x }, { $set: { order: k } });
+  const set = (type: string, x: any) => HomeSection.updateOne({ type, style: { $ne: 'tiles' } }, { $set: x });
+  await set('featured_collections', { title: 'Shop the edit', limit: 4 }); await set('daily_deals', { title: 'Deals of the day', subtitle: '', limit: 10 }); await set('pairs', { title: 'Perfect pair', subtitle: '' }); await set('best_sellers', { title: 'Best seller', limit: 10 }); await set('trending', { title: 'Trending', limit: 10 });
+  await HomeSection.updateOne({ _id: own.clear._id }, { $set: { title: 'Skincare', subtitle: '', link: '/category/skincare' } }); await HomeSection.updateOne({ _id: own.scent._id }, { $set: { style: 'dark' } });
 }
-const row = (c: any, order: number, subtitle: string) => add(HomeSection, { type: 'collection', collection_: c._id }, () => ({ title: c.name, subtitle, limit: 10, order }));
-await row(clear, 5.5, 'A simple routine, morning and night'); await row(slow, 7.5, 'Bath, body and a little quiet'); await row(scent, 10.5, 'From first rain to midnight oud'); await row(glow, 11.5, 'Soft shine for skin, cheeks and lips');
 for (const { title, placement, ...x } of [
-  { placement: 'hero', eyebrow: 'New', title: 'Lipstick that keeps up with you', subtitle: 'Velvet Hour, a soft matte in five everyday shades.', ctaLabel: 'Shop Velvet Hour', link: '/product/velvet-hour-matte-lipstick', image: await shot('hero-lipstick'), mobileImage: await shot('hero-lipstick-mobile'), alt: 'Four open lipsticks in red, berry and nude', theme: 'light', order: 0 },
-  { placement: 'hero', eyebrow: 'Skin Lab', title: 'Bright skin starts at breakfast', subtitle: 'Light creams and a 10% vitamin C serum for hot, humid days.', ctaLabel: 'Shop skincare', link: '/category/skincare', image: await shot('hero-skin'), mobileImage: await shot('hero-skin-mobile'), alt: 'An open jar of cream in morning light', theme: 'light', order: 1 },
+  { placement: 'hero', eyebrow: 'New', title: 'Lipstick that keeps up with you', subtitle: 'Velvet Hour, a soft matte in five everyday shades.', ctaLabel: 'Shop Velvet Hour', link: '/product/velvet-hour-matte-lipstick', image: await shot('hero-lipstick'), alt: 'Four open lipsticks in red, berry and nude', theme: 'light', order: 0 },
+  { placement: 'hero', eyebrow: 'Skin Lab', title: 'Bright skin starts at breakfast', subtitle: 'Light creams and a 10% vitamin C serum for hot, humid days.', ctaLabel: 'Shop skincare', link: '/category/skincare', image: await shot('hero-skin'), alt: 'An open jar of cream in morning light', theme: 'light', order: 1 },
   { placement: 'strip', title: 'Three polishes, pay for two', ctaLabel: 'Pick your three', link: '/category/nail-polish', image: await shot('strip-nails'), alt: 'Three nail polishes', order: 0 }, { placement: 'strip', title: 'Find your foundation shade', ctaLabel: 'See all shades', link: '/product/second-skin-foundation', image: await shot('strip-foundation'), alt: 'Foundation bottle, concealer and sponge', order: 1 },
   { placement: 'mid', title: 'Reds for wedding season', subtitle: 'Colour that holds its own next to gold.', ctaLabel: 'Shop the edit', link: '/collections/wedding-season-reds', image: await shot('mid-red'), alt: 'A red lipstick against black', theme: 'dark', order: 0 },
-  { placement: 'hero', eyebrow: 'Fragrance', title: 'Scents with a story', subtitle: 'Warm dunes, first rain and midnight oud, in five new perfumes.', ctaLabel: 'Shop fragrance', link: '/category/fragrance', image: await shot('hero-fragrance'), mobileImage: await shot('hero-fragrance-mobile'), alt: 'A clear perfume bottle resting in sand', theme: 'light', order: 2 },
-  { placement: 'hero', eyebrow: 'Bath and Body', title: 'Take the long way through Sunday', subtitle: 'Oils, soaks and soaps for slow evenings.', ctaLabel: 'Shop bath and body', link: '/category/bath-and-body', image: await shot('hero-bath'), mobileImage: await shot('hero-bath-mobile'), alt: 'Two amber bottles of body oil beside a dried palm leaf', theme: 'light', order: 3 },
+  { placement: 'hero', eyebrow: 'Fragrance', title: 'Scents with a story', subtitle: 'Warm dunes, first rain and midnight oud, in five new perfumes.', ctaLabel: 'Shop fragrance', link: '/category/fragrance', image: await shot('hero-fragrance'), alt: 'A clear perfume bottle resting in sand', theme: 'light', order: 2 },
+  { placement: 'hero', eyebrow: 'Bath and Body', title: 'Take the long way through Sunday', subtitle: 'Oils, soaks and soaps for slow evenings.', ctaLabel: 'Shop bath and body', link: '/category/bath-and-body', image: await shot('hero-bath'), alt: 'Two amber bottles of body oil beside a dried palm leaf', theme: 'light', order: 3 },
   { placement: 'strip', title: 'Ten brushes, one kit', ctaLabel: 'See the kit', link: '/product/full-kit-brush-set', image: await shot('strip-tools'), alt: 'Makeup brushes on a pink background', order: 2 }, { placement: 'strip', title: 'First rain, in a bottle', ctaLabel: 'Shop perfumes', link: '/category/perfumes', image: await shot('strip-scent'), alt: 'A frosted perfume bottle on a warm brown background', theme: 'dark', order: 3 },
 ] as any[]) await add(Banner, { title, placement }, () => x);
+if ((mark?.version ?? 0) < 3) await Banner.updateMany({ placement: 'hero', title: { $in: ['Lipstick that keeps up with you', 'Bright skin starts at breakfast', 'Scents with a story', 'Take the long way through Sunday'] } }, { $unset: { mobileImage: 1 } });
 await HomeSection.updateOne({ type: 'banner_strip', limit: 2 }, { $set: { limit: 4 } });
 for (const { slug, ...x } of [
   { title: 'How to find your undertone in daylight', slug: 'find-your-undertone', excerpt: 'Two quick checks that need nothing but a window.', category: 'How to', author: 'Glowora team', status: 'published', publishAt: addDays(new Date(), -6), image: await shot('blog-undertone'), body: '<p>Stand by a window with a bare face and look at the inside of your wrist.</p><h2>Check your veins</h2><p>Mostly green suggests a warm undertone. Mostly blue or purple suggests cool. A mix is neutral.</p><h2>Check your jaw</h2><p>Draw three foundation shades along the jaw. The right one disappears.</p>', products: [id('Second Skin Foundation'), id('Airset Pressed Compact')] },

@@ -16,7 +16,7 @@ Money fields are whole paise. All collections have `createdAt` and `updatedAt`.
 | Customer, Address | Accounts, consent, address book | Unique `email` |
 | AdminUser, Role | Staff and permissions | Unique `email`. Secrets are encrypted |
 | Session, AuthToken, LoginEvent | Sign-ins, links and codes | Stored as hashes. Expire by themselves |
-| Cart, Wishlist | Per customer, or per browser for guests | One bag per person |
+| Cart, Wishlist | Per customer, or per browser for guests | One cart per person |
 | Order | Items, totals, tax split, status history | Unique `number`, `invoiceNumber` and `idempotencyKey` |
 | Payment | Each attempt | Unique `gatewayOrderId` |
 | WebhookEvent | Gateway messages already handled | Unique per provider and event. Kept 180 days |

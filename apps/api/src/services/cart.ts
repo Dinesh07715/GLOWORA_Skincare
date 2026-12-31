@@ -20,11 +20,11 @@ export async function setItem(cart: any, variant: string, qty: number, mode: 'ad
     if (av <= 0) throw conflict('This item is out of stock', 'out_of_stock');
     if (next > av && next > cur) throw conflict(`Only ${av} left in stock`, 'insufficient_stock', { available: av });
     if (next > p.maxPerOrder) throw badRequest(`You can order up to ${p.maxPerOrder} of this product`, 'limit');
-    if (at >= 0) cart.items[at].qty = next; else { if (cart.items.length >= 50) throw badRequest('Your bag is full'); cart.items.push({ variant, qty: next, addedAt: new Date() }); }
+    if (at >= 0) cart.items[at].qty = next; else { if (cart.items.length >= 50) throw badRequest('Your cart is full'); cart.items.push({ variant, qty: next, addedAt: new Date() }); }
   }
   cart.lastActivityAt = new Date(); await cart.save();
 }
-/** After sign-in the guest bag joins the saved one. The larger quantity wins, so signing in twice never doubles anything. */
+/** After sign-in the guest cart joins the saved one. The larger quantity wins, so signing in twice never doubles anything. */
 export async function mergeGuestCart(req: Request, res: Response, customer: unknown) {
   const t = req.cookies?.[CART_COOKIE]; if (!t || typeof t !== 'string') return;
   const guest = await Cart.findOneAndDelete({ tokenHash: hashToken(t) }); res.clearCookie(CART_COOKIE, { path: '/' }); if (!guest?.items.length) return;

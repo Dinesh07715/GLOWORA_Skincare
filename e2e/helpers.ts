@@ -3,7 +3,7 @@ export const ADMIN = 'http://localhost:3001';
 /** Collects problems the visitor would not see: script errors, failed requests and console errors. */
 export function watch(page: Page) { const bad: string[] = []; page.on('pageerror', (e) => bad.push(`error: ${e.message}`)); page.on('console', (m) => { if (m.type() === 'error') bad.push(m.text()); }); page.on('response', (r) => { if (r.status() >= 500) bad.push(`${r.status()} ${r.url()}`); }); return bad; }
 export const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${page.url()} scrolls sideways`).toBeLessThanOrEqual(1);
-export async function addToBag(page: Page, slug: string) { await page.goto(`/product/${slug}`, { waitUntil: 'networkidle' }); await page.getByRole('button', { name: 'Add to bag', exact: true }).first().click(); await expect(page.getByRole('button', { name: /^Bag, [1-9]/ }).or(page.getByRole('link', { name: /^Bag, [1-9]/ })).first()).toBeAttached(); }
+export async function addToBag(page: Page, slug: string) { await page.goto(`/product/${slug}`, { waitUntil: 'networkidle' }); await page.getByRole('button', { name: 'Add to cart', exact: true }).first().click(); await expect(page.getByRole('button', { name: /^Cart, [1-9]/ }).or(page.getByRole('link', { name: /^Cart, [1-9]/ })).first()).toBeAttached(); }
 export async function address(page: Page) {
   const f = (l: string) => page.getByLabel(l, { exact: false }).first();
   await f('Full name').fill('Asha Rao'); await f('Mobile number').fill('9876543210'); await f('PIN code').fill('500001'); await f('City').fill('Hyderabad'); await f('House number, building, street').fill('12 Rose Street'); await f('State').selectOption('Telangana');

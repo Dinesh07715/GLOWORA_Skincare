@@ -53,6 +53,8 @@ Offers > **Add offer**. Give it a code for customers to type, or leave it automa
 | To change | Go to |
 |---|---|
 | Order of the homepage | Website > Homepage, use the arrows |
+| Look of a row: white, or black and gold | Website > Homepage > Edit > Look |
+| Round links at the top | Categories come by themselves, coloured ones are the extra links in Menus and notices |
 | Large pictures | Website > Banners |
 | Top bar, menu, footer, social links | Website > Menus and notices |
 | About us and policies | Website > Pages |

@@ -1,6 +1,6 @@
 export interface Img { url: string; alt?: string }
 export interface Shade { variant: string; name: string; hex?: string; image?: string; inStock: boolean }
-export interface Card { id: string; name: string; slug: string; brand?: { name: string; slug: string }; images: Img[]; shades: Shade[]; badges: string[]; minPrice: number; maxPrice: number; mrp: number; discount: number; onDeal: boolean; dealEnd?: string; inStock: boolean; rating: number; reviews: number; shortDescription: string; variantCount: number; quickVariant: string | null }
+export interface Card { id: string; name: string; slug: string; brand?: { name: string; slug: string }; images: Img[]; shades: Shade[]; badges: string[]; minPrice: number; maxPrice: number; mrp: number; discount: number; onDeal: boolean; dealEnd?: string; inStock: boolean; rating: number; reviews: number; shortDescription: string; highlights: string[]; variantCount: number; quickVariant: string | null }
 export interface Cat { id: string; name: string; slug: string; image?: string; banner?: string; showInMenu: boolean; featured: boolean; promoLinks: { label: string; link: string; image?: string }[]; featuredProducts: Card[]; children: Cat[] }
 export interface Config {
   store: { name: string; tagline: string; logo: string; favicon: string; email: string; phone: string; whatsapp: string; supportHours: string; legalName: string; address: string; city: string; state: string; pincode: string; grievanceOfficer: string };

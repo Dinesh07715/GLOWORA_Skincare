@@ -35,7 +35,7 @@ export async function placeOrder(i: {
     if (prior) return { prior };
     const q = await quote({ items: i.items, customerId: i.customer ? String(i.customer._id) : undefined, email: i.contact.email, phone: i.contact.phone, couponCode: i.couponCode, pincode: i.address.pincode, state: i.address.state, shippingMethodId: i.shippingMethodId, paymentMethod: i.paymentMethod, useWallet: i.useWallet, session });
     const lines = q.lines;
-    if (!lines.length) throw badRequest('Your bag is empty', 'empty_cart');
+    if (!lines.length) throw badRequest('Your cart is empty', 'empty_cart');
     if (q.issues.length) throw conflict(q.issues[0]!.message, 'cart_issues', q.issues);
     if (q.coupon && !q.coupon.ok) throw conflict(q.coupon.message, 'coupon_invalid');
     if (q.shipping.service && !q.shipping.service.serviceable) throw badRequest('We do not deliver to this PIN code yet', 'not_serviceable');

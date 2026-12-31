@@ -1,27 +1,31 @@
 @import 'tailwindcss';
 @theme {
-  --font-sans: 'Figtree Variable', system-ui, sans-serif; --font-display: 'Bodoni Moda Variable', 'Bodoni MT', Georgia, serif;
-  --color-primary: var(--gw-primary, #6b1d3a); --color-accent: var(--gw-accent, #d9482b); --color-page: var(--gw-page, #fff);
-  --color-ink: #241019; --color-mute: #6c5862; --color-line: #eadfe3; --color-blush: #fbeff2; --color-petal: #f3d9e0; --color-good: #1f6b45; --color-bad: #b3261e;
+  --font-sans: 'Nunito Sans Variable', system-ui, sans-serif; --font-display: 'Roboto Variable', system-ui, sans-serif;
+  --color-primary: var(--gw-primary, #e30068); --color-accent: var(--gw-accent, #c2185b); --color-page: var(--gw-page, #fff);
+  --color-ink: #111; --color-mute: #5e5e66; --color-line: #e6e6ea; --color-blush: #fdf1f6; --color-petal: #fbd7e6; --color-gold: #ffd75e; --color-deal: #ff9d0a; --color-pair: #e3a5ff; --color-good: #1f6b45; --color-bad: #b3261e;
   --animate-in: in .2s ease-out; --animate-slide: slide .25s ease-out; --animate-slide-left: slidel .25s ease-out;
   @keyframes in { from { opacity: 0; transform: translateY(6px) } } @keyframes slide { from { transform: translateX(100%) } } @keyframes slidel { from { transform: translateX(-100%) } }
 }
 @layer base {
   html { -webkit-text-size-adjust: 100%; scroll-padding-top: 7rem }
   body { @apply bg-page text-ink font-sans antialiased; overflow-x: clip }
-  h1, h2, .display { font-family: var(--font-display); font-weight: 500; letter-spacing: -.01em; line-height: 1.08; text-wrap: balance }
+  h1, h2, .display { font-family: var(--font-display); font-weight: 500; line-height: 1.15; text-wrap: balance }
   button, [role=button], select, summary { cursor: pointer } button:disabled { cursor: not-allowed }
   :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px }
   ::selection { background: var(--color-petal) }
 }
 @layer components {
-  .wrap { @apply mx-auto w-full max-w-[1360px] px-4 sm:px-6 lg:px-10 }
-  .btn, .btn-primary, .btn-line, .btn-soft { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold transition-colors disabled:opacity-50 }
-  .btn-primary { @apply bg-primary text-white hover:brightness-125 } .btn-line { @apply border border-ink/25 bg-white hover:border-ink } .btn-soft { @apply bg-blush text-primary hover:bg-petal }
+  .wrap { @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 }
+  .btn, .btn-primary, .btn-line, .btn-soft { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-6 text-[15px] font-bold transition-colors disabled:opacity-50 }
+  .btn-primary { @apply bg-primary text-white hover:brightness-90 } .btn-line { @apply border border-ink/25 bg-white hover:border-ink } .btn-soft { @apply bg-blush text-primary hover:bg-petal }
   .field { @apply h-12 w-full rounded-lg border border-ink/25 bg-white px-3.5 text-base outline-none placeholder:text-mute/70 focus:border-primary focus:ring-1 focus:ring-primary aria-[invalid=true]:border-bad }
   textarea.field { @apply h-auto py-3 }
   .link { @apply font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary }
   .rail { @apply -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:gap-5 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0; scrollbar-width: none }
+  .rowtitle { @apply text-xl font-medium uppercase sm:text-2xl }
+  .centred { @apply mb-6 text-center text-2xl font-normal uppercase sm:text-[34px] } .centred::after { content: ''; @apply mx-auto mt-3 block h-0.5 w-14 bg-primary/50 }
+  .glint { background: linear-gradient(90deg, #ffd75e, #ffe48f 55%, #fff6d6) }
+  .gold { background: linear-gradient(100deg, #cfa94f, #f3dd9a 35%, #d9b65f 65%, #f0d892); color: #111 }
   .rich { @apply leading-relaxed; } .rich > * + * { margin-top: .9em } .rich h2 { font-size: 1.6rem; margin-top: 1.4em } .rich h3 { font-size: 1.15rem; font-weight: 650; margin-top: 1.3em } .rich ul { list-style: disc; padding-left: 1.3em } .rich ol { list-style: decimal; padding-left: 1.3em } .rich a { color: var(--color-primary); text-decoration: underline } .rich img { max-width: 100%; height: auto; border-radius: 12px } .rich table { display: block; overflow-x: auto } .rich td, .rich th { border: 1px solid var(--color-line); padding: .5em .75em; text-align: left }
   .skeleton { @apply animate-pulse rounded-lg bg-blush }
 }
