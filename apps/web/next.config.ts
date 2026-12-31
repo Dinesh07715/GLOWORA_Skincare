@@ -6,7 +6,7 @@ const csp = [
   "connect-src 'self' https://*.razorpay.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com", 'frame-src https://*.razorpay.com https://www.youtube-nocookie.com https://player.vimeo.com', "object-src 'none'", "base-uri 'self'", "form-action 'self' https://*.razorpay.com", "frame-ancestors 'none'",
 ].join('; ');
 const config: NextConfig = {
-  poweredByHeader: false, turbopack: { root: path.join(import.meta.dirname, '../..') }, outputFileTracingRoot: path.join(import.meta.dirname, '../..'), output: process.env.STANDALONE ? 'standalone' : undefined,
+  devIndicators: false, poweredByHeader: false, turbopack: { root: path.join(import.meta.dirname, '../..') }, outputFileTracingRoot: path.join(import.meta.dirname, '../..'), output: process.env.STANDALONE ? 'standalone' : undefined,
   images: { remotePatterns: [{ protocol: 'https', hostname: 'res.cloudinary.com' }], qualities: [75, 85], minimumCacheTTL: 2678400, formats: ['image/avif', 'image/webp'] },
   // Browsers only ever talk to this site. API calls and uploads are passed on, so sign-in cookies stay first-party.
   rewrites: async () => [{ source: '/api/:path*', destination: `${api}/api/:path*` }, { source: '/media/:path*', destination: `${api}/media/:path*` }],
