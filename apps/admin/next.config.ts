@@ -6,7 +6,7 @@ const csp = [
   "connect-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
 ].join('; ');
 const config: NextConfig = {
-  poweredByHeader: false, turbopack: { root: path.join(import.meta.dirname, '../..') }, outputFileTracingRoot: path.join(import.meta.dirname, '../..'), output: process.env.STANDALONE ? 'standalone' : undefined,
+  devIndicators: false, poweredByHeader: false, turbopack: { root: path.join(import.meta.dirname, '../..') }, outputFileTracingRoot: path.join(import.meta.dirname, '../..'), output: process.env.STANDALONE ? 'standalone' : undefined,
   images: { unoptimized: true },
   // Browsers only ever talk to this site. API calls and uploads are passed on, so sign-in cookies stay first-party.
   rewrites: async () => [{ source: '/api/:path*', destination: `${api}/api/:path*` }, { source: '/media/:path*', destination: `${api}/media/:path*` }],
