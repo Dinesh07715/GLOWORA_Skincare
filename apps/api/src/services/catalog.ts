@@ -8,8 +8,9 @@ export const available = (v: any) => Math.max(0, v.onHand - v.reserved);
 export const discountPct = (mrp: number, price: number) => (mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0);
 export const variantTitle = (v: any) => [v.shade, v.size, v.pack].filter(Boolean).join(' / ');
 
-/** Recomputes the listing fields that product cards, filters and sorting read. */
-export async function syncProduct(id: unknown) {
+/** Recomputes the listing fields that product cards, filters and sorting read. If something else saves the product meanwhile, it reads it again and retries. */
+export async function syncProduct(id: unknown) { for (let i = 0; ; i++) try { return await syncOnce(id); } catch (e) { if (i > 4 || (e as Error).name !== 'VersionError') throw e; } }
+async function syncOnce(id: unknown) {
   const p = await Product.findById(id); if (!p) return;
   const vs: any[] = await Variant.find({ product: id, active: true, archivedAt: null }).sort({ order: 1, _id: 1 }).lean();
   const now = new Date();

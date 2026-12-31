@@ -1,9 +1,12 @@
+import mongoose from 'mongoose';
 import { isProd } from '../config/env.js';
 import { connect, disconnect } from './connect.js';
 import { migrate } from './migrate.js';
-import { AdminUser, Banner, BlogPost, Brand, Category, Collection, Product, Promotion, Role, Variant } from '../models/index.js';
+import { AdminUser, Banner, BlogPost, Brand, Category, Collection, HomeSection, Product, Promotion, Role, Variant } from '../models/index.js';
 import { photo, smear, tint, withSample } from './photos.js';
-import { saveImage } from '../services/media.js';
+import { cloudinaryConfigured, saveImage } from '../services/media.js';
+import { more } from './demo-more.js';
+import type { P, V } from './seed-types.js';
 import { saveSetting, getSettings } from '../services/settings.js';
 import { syncProduct, variantTitle } from '../services/catalog.js';
 import { moveStock } from '../services/inventory.js';
@@ -11,36 +14,49 @@ import { tx } from './connect.js';
 import { hashPassword } from '../lib/crypto.js';
 import { addDays, slugify } from '../lib/util.js';
 
-/* Demo catalogue for development and client previews. It adds products, content and offers, but never fake orders, customers, payments or reviews. */
-if (isProd) { console.error('The demo catalogue cannot be loaded in production'); process.exit(1); }
+/* Demo store: products, content and offers, but never fake orders, customers, payments or reviews.
+   Safe to run again: it adds what is missing and never changes anything that is already there.
+   --auto (used by "npm run local") does it once per version, so products the owner deletes do not come back at the next start. */
+const VERSION = 2, auto = process.argv.includes('--auto');
+if (isProd && process.env.ALLOW_DEMO_STORE !== 'yes') { console.error('This is a live store, so the demo products were not added. To hand over a filled store, set ALLOW_DEMO_STORE=yes for this one command. See docs/DEPLOYMENT.md'); process.exit(1); }
+if (isProd && !cloudinaryConfigured()) { console.error('Set the Cloudinary keys first. Without them the demo pictures would be lost at the next deployment.'); process.exit(1); }
 await connect(); await migrate();
-if (await Product.countDocuments()) { console.log('The store already has products, so nothing was added'); await disconnect(); process.exit(0); }
+const marks = mongoose.connection.db!.collection<{ _id: string; version: number }>('demo'), mark = await marks.findOne({ _id: 'catalogue' });
+const first = !(await Product.countDocuments()), older = await Variant.exists({ sku: 'GW-VHML-011' });
+if (auto && ((mark?.version ?? 0) >= VERSION || (!first && !older))) { console.log('The store already has products, so nothing was added'); await disconnect(); process.exit(0); }
+console.log('Adding the demo store. This takes about a minute.');
+/** Adds a record unless one with the same key is there. */
+const add = async (Model: any, key: any, make: () => any): Promise<any> => (await Model.findOne(key)) ?? Model.create({ ...key, ...(await make()) });
 const img = async (b: Buffer, name: string) => (await saveImage(b, name, 'Demo catalogue')).url as string;
-const shot = async (name: string) => img(await photo(name), `${name}.jpg`);
+const shots = new Map<string, Promise<string>>();
+const shot = (name: string) => { let x = shots.get(name); if (!x) shots.set(name, (x = photo(name).then((b) => img(b, `${name}.jpg`)))); return x; };
 /** Photographs in which the product colour can be changed: [photo, how colourful the product is, tubes side by side]. */
 const TINT: Record<string, [string, number, number]> = { lipstick: ['lipstick', 60, 1], liquidlip: ['liquid-lipstick', 60, 2], blush: ['blush-2', 30, 1], polish: ['nail-polish', 70, 1] };
 /** Every product's main photograph and second view. */
-const PICS: Record<string, [string, string]> = { lipstick: ['lipstick', 'lipstick-row'], liquidlip: ['liquid-lipstick', 'liquid-lipstick-2'], balm: ['lip-balm-2', 'lip-balm'], foundation: ['foundation', 'foundation-2'], compact: ['compact', 'compact-2'], blush: ['blush-2', 'blush'], primer: ['primer', 'primer-2'], kajal: ['kajal', 'blog-kajal'], mascara: ['mascara', 'mascara-2'], palette: ['palette', 'palette-2'], polish: ['nail-polish', 'nail-polish-2'], serum: ['serum', 'serum-2'], jar: ['cream', 'cream-2'], cleanser: ['cleanser', 'cleanser-2'], brush: ['brush', 'brush-2'] };
-const inShade = async (shape: string, hex: string) => { const t = TINT[shape]; return t ? tint(await photo(t[0]), hex, t[1], t[2]) : withSample(PICS[shape]![0], hex); };
+const PICS: Record<string, [string, string]> = { lipstick: ['lipstick', 'lipstick-row'], liquidlip: ['liquid-lipstick', 'liquid-lipstick-2'], balm: ['lip-balm-2', 'lip-balm'], foundation: ['foundation', 'foundation-2'], compact: ['compact', 'compact-2'], blush: ['blush-2', 'blush'], primer: ['primer', 'primer-2'], kajal: ['kajal', 'blog-kajal'], mascara: ['mascara', 'mascara-2'], palette: ['palette', 'palette-2'], polish: ['nail-polish', 'nail-polish-2'], serum: ['serum', 'serum-2'], jar: ['cream', 'cream-2'], cleanser: ['cleanser', 'cleanser-2'], brush: ['brush', 'brush-2'], 'colour-kohl': ['blog-kajal', 'kajal'], gloss: ['gloss-2', 'gloss'] };
+const TWO = ['lipliner', 'nude-lipstick', 'face-oil', 'niacinamide', 'night-serum', 'skin-set', 'body-wash', 'brush-set', 'gua-sha'];
+const pics2 = (shape: string): string[] => PICS[shape] ?? (TWO.includes(shape) ? [shape, `${shape}-2`] : [shape]);
+const inShade = async (shape: string, hex: string) => { const t = TINT[shape]; return t ? tint(await photo(t[0]), hex, t[1], t[2]) : withSample(pics2(shape)[0]!, hex); };
 
-type V = { shade?: string; hex?: string; size?: string; pack?: string; mrp: number; price: number; stock: number; deal?: number };
-type P = { name: string; cat: string; shape: string; short: string; tags: string[]; badge?: string; highlights: string[]; how: string; ing: string; hsn: string; v: V[]; ret?: boolean };
 const shades = (mrp: number, price: number, list: [string, string, number][], deal?: number): V[] => list.map(([shade, hex, stock]) => ({ shade, hex, mrp, price, stock, deal }));
 const cats: [string, string, [string, string][]][] = [
-  ['Lips', 'lips', [['Lipstick', 'lipstick'], ['Liquid Lipstick', 'liquid-lipstick'], ['Lip Care', 'lip-balm-2']]],
-  ['Face', 'face', [['Foundation', 'foundation'], ['Compact', 'compact'], ['Blush', 'blush-2'], ['Primer', 'primer']]],
-  ['Eyes', 'eyes', [['Kajal', 'kajal'], ['Mascara', 'mascara'], ['Eyeshadow', 'palette']]],
-  ['Nails', 'nails', [['Nail Polish', 'nail-polish']]],
-  ['Skincare', 'skincare', [['Serums', 'serum'], ['Moisturisers', 'cream-2'], ['Cleansers', 'cleanser']]],
-  ['Tools', 'tools', [['Brushes', 'brush']]],
+  ['Lips', 'lips', [['Lipstick', 'lipstick'], ['Liquid Lipstick', 'liquid-lipstick'], ['Lip Gloss', 'gloss-2'], ['Lip Liner', 'lipliner'], ['Lip Care', 'lip-balm-2']]],
+  ['Face', 'face', [['Foundation', 'foundation'], ['Concealer', 'concealer'], ['Compact', 'compact'], ['Blush', 'blush-2'], ['Highlighter and Bronzer', 'highlighter'], ['Primer', 'primer'], ['Setting Spray', 'setting-spray']]],
+  ['Eyes', 'eyes', [['Kajal', 'kajal'], ['Mascara', 'mascara'], ['Eyeshadow', 'palette'], ['Brows and Lashes', 'lashes']]],
+  ['Nails', 'nails', [['Nail Polish', 'nail-polish'], ['Nail Sets', 'nail-duo']]],
+  ['Skincare', 'skincare', [['Serums', 'serum'], ['Moisturisers', 'cream-2'], ['Cleansers', 'cleanser'], ['Sunscreen', 'sunscreen'], ['Toners and Cleansing Water', 'toner'], ['Masks', 'clay-mask'], ['Face Oils', 'face-oil'], ['Eye Care', 'eye-patches'], ['Skincare Sets', 'skin-set']]],
+  ['Bath and Body', 'bath', [['Body Wash and Soap', 'body-wash'], ['Body Lotion and Oil', 'body-milk'], ['Scrubs and Soaks', 'sugar-scrub']]],
+  ['Fragrance', 'fragrance', [['Perfumes', 'perfume-green'], ['Body Mists', 'body-mist']]],
+  ['Tools', 'tools', [['Brushes', 'brush'], ['Face Tools', 'gua-sha'], ['Accessories', 'pouch']]],
 ];
 const catId: Record<string, any> = {}; let i = 0;
 for (const [name, key, subs] of cats) {
-  const parent: any = await Category.create({ name, slug: slugify(name), order: i, featured: true, image: await shot(`cat-${key}`), banner: await shot(`wide-${key}`), description: '' }); catId[name] = parent;
-  for (const [k, [sub, pic]] of subs.entries()) catId[sub] = await Category.create({ name: sub, slug: slugify(sub), parent: parent._id, ancestors: [parent._id], order: k, image: await shot(pic) });
+  const parent: any = await add(Category, { slug: slugify(name) }, async () => ({ name, order: i, featured: true, image: await shot(`cat-${key}`), banner: await shot(`wide-${key}`), description: '' })); catId[name] = parent;
+  for (const [k, [sub, pic]] of subs.entries()) catId[sub] = await add(Category, { slug: slugify(sub) }, async () => ({ name: sub, parent: parent._id, ancestors: [parent._id], order: k, image: await shot(pic) }));
   i++;
 }
-const brands: any = { g: await Brand.create({ name: 'Glowora', slug: 'glowora', description: 'Colour made for Indian skin tones.' }), s: await Brand.create({ name: 'Glowora Skin Lab', slug: 'glowora-skin-lab', description: 'Short ingredient lists, clear purposes.' }) };
+const brands: any = { g: await add(Brand, { slug: 'glowora' }, () => ({ name: 'Glowora', description: 'Colour made for Indian skin tones.' })), s: await add(Brand, { slug: 'glowora-skin-lab' }, () => ({ name: 'Glowora Skin Lab', description: 'Short ingredient lists, clear purposes.' })),
+  b: await add(Brand, { slug: 'glowora-home-spa' }, () => ({ name: 'Glowora Home Spa', description: 'Bath, body and scent for slow evenings.' })) };
 const products: P[] = [
   { name: 'Velvet Hour Matte Lipstick', cat: 'Lipstick', shape: 'lipstick', short: 'A soft matte bullet that glides on without dragging.', tags: ['matte', 'lipstick', 'daily'], badge: 'Best seller', highlights: ['Full colour in one swipe', 'Soft matte finish', 'Slim bullet for a clean edge'], how: 'Start at the centre of the lips and work outwards. Blot and add a second layer for deeper colour.', ing: 'Ricinus communis seed oil, candelilla wax, tocopherol, mica, iron oxides.', hsn: '33041000', v: shades(59900, 47900, [['Rani', '#b01e55', 40], ['Brick Lane', '#9c3a2a', 35], ['Mulberry', '#5e1f38', 28], ['Chai', '#a4664d', 50], ['Signal Red', '#c1121f', 4]]) },
   { name: 'Ink Stay Liquid Lipstick', cat: 'Liquid Lipstick', shape: 'liquidlip', short: 'Dries down light and stays put through lunch.', tags: ['liquid', 'transfer resistant'], badge: 'New', highlights: ['Transfer-resistant once dry', 'Feather-light feel', 'Precise doe-foot tip'], how: 'Outline, fill in, and let it dry for 60 seconds before pressing the lips together.', ing: 'Isododecane, dimethicone, silica, tocopheryl acetate, iron oxides.', hsn: '33041000', v: shades(74900, 64900, [['Garnet', '#7b1e3a', 30], ['Rosewood', '#a05252', 24], ['Cocoa', '#6b3d30', 18], ['Poppy', '#d6333f', 0]], 54900) },
@@ -57,46 +73,77 @@ const products: P[] = [
   { name: 'Water Hold Gel Cream', cat: 'Moisturisers', shape: 'jar', short: 'Light gel cream for hot, humid days.', tags: ['moisturiser', 'oily skin', 'gel'], highlights: ['Non-greasy', 'Hyaluronic acid and squalane', 'Sits well under makeup'], how: 'Smooth over face and neck morning and night.', ing: 'Aqua, glycerin, squalane, sodium hyaluronate, panthenol.', hsn: '33049990', v: [{ size: '50 g', mrp: 54900, price: 44900, stock: 44 }] },
   { name: 'Slow Rinse Gel Cleanser', cat: 'Cleansers', shape: 'cleanser', short: 'Cleans off the day and leaves skin comfortable.', tags: ['cleanser', 'gentle'], highlights: ['Low foam', 'pH 5.5', 'Fragrance free'], how: 'Massage on to damp skin for a minute and rinse.', ing: 'Aqua, coco-glucoside, glycerin, centella asiatica extract, panthenol.', hsn: '34013090', v: [{ size: '100 ml', mrp: 39900, price: 32900, stock: 58 }, { size: '100 ml', pack: 'Pack of 2', mrp: 79800, price: 59900, stock: 25 }] },
   { name: 'Soft Focus Blending Brush', cat: 'Brushes', shape: 'brush', short: 'Dense, soft bristles for cream or powder.', tags: ['brush', 'tools', 'vegan'], highlights: ['Synthetic bristles', 'Weighted handle', 'Easy to wash'], how: 'Buff in small circles. Wash weekly with mild soap and dry flat.', ing: '', hsn: '96033090', v: [{ mrp: 64900, price: 52900, stock: 31 }] },
+  ...more,
 ];
-const made: Record<string, any> = {}; let n = 0; const dealEnd = addDays(new Date(), 5);
+const made: Record<string, any> = {}; let n = 0, added = 0; const dealEnd = addDays(new Date(), 4);
+const lab = new Set(['Lip Care', ...cats.find((c) => c[1] === 'skincare')![2].map((x) => x[0])]), spa = new Set(['bath', 'fragrance'].flatMap((k) => cats.find((c) => c[1] === k)![2].map((x) => x[0])));
 for (const p of products) {
-  const lead = p.v[0]!, base = p.name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 4), [main, second] = PICS[p.shape]!;
+  const had = await Product.findOne({ slug: slugify(p.name) }); if (had) { made[p.name] = had; n++; continue; }
+  const lead = p.v[0]!, base = p.name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 4), [main, second] = pics2(p.shape) as [string, string?];
   // Prepared in parallel; rows below are still written in order.
-  const [front, other, ...pics] = await Promise.all([lead.hex && TINT[p.shape] ? '' : shot(main), shot(second), ...p.v.map((v) => (v.hex ? Promise.all([inShade(p.shape, v.hex).then((b) => img(b, `${p.name}-${v.shade}.jpg`)), smear(v.hex).then((b) => img(b, `${v.shade}-smear.jpg`))]) : null))]);
-  const images = [{ url: front || pics[0]![0], alt: p.name }, { url: other, alt: `${p.name}, another view` }];
-  const doc: any = await Product.create({ name: p.name, slug: slugify(p.name), status: 'published', publishedAt: addDays(new Date(), -n), brand: ['Serums', 'Moisturisers', 'Cleansers', 'Lip Care'].includes(p.cat) ? brands.s._id : brands.g._id, categories: [catId[p.cat]._id], tags: p.tags, badges: p.badge ? [p.badge] : [], shortDescription: p.short, description: `<p>${p.short}</p><p>${p.highlights.join('. ')}.</p>`, highlights: p.highlights, benefits: [], howToUse: p.how, ingredients: p.ing, warnings: p.cat === 'Brushes' ? '' : 'For external use only. Do a patch test first. Stop using it if irritation occurs. Keep out of reach of children.', specifications: [{ label: 'Finish', value: p.tags[0] }, { label: 'Made in', value: 'India' }], faqs: p.cat === 'Brushes' ? [] : [{ question: 'Is it suitable for sensitive skin?', answer: 'Do a patch test on your inner arm and wait 24 hours before using it on your face.' }], images, hsn: p.hsn, gstRate: 18, returnable: p.ret !== false, optionTypes: (['shade', 'size', 'pack'] as const).filter((k) => p.v.some((v) => v[k])), shelfLife: '24 months', seo: { title: '', description: p.short } });
+  const [front, other, ...pics] = await Promise.all([lead.hex && TINT[p.shape] ? '' : shot(main), second ? shot(second) : '', ...p.v.map((v) => (v.hex ? Promise.all([inShade(p.shape, v.hex).then((b) => img(b, `${p.name}-${v.shade}.jpg`)), smear(v.hex).then((b) => img(b, `${v.shade}-smear.jpg`))]) : null))]);
+  const images = [{ url: front || pics[0]![0], alt: p.name }, ...(other ? [{ url: other, alt: `${p.name}, another view` }] : [])];
+  const doc: any = await Product.create({ name: p.name, slug: slugify(p.name), status: 'published', publishedAt: addDays(new Date(), -((n * 7) % 40)), brand: (lab.has(p.cat) ? brands.s : spa.has(p.cat) ? brands.b : brands.g)._id, categories: [catId[p.cat]._id], tags: p.tags, badges: p.badge ? [p.badge] : [], shortDescription: p.short, description: `<p>${p.short}</p><p>${p.highlights.join('. ')}.</p>`, highlights: p.highlights, benefits: [], howToUse: p.how, ingredients: p.ing, warnings: !p.ing ? '' : 'For external use only. Do a patch test first. Stop using it if irritation occurs. Keep out of reach of children.', specifications: [{ label: 'Type', value: p.cat }, { label: 'Made in', value: 'India' }], faqs: !p.ing ? [] : [{ question: 'Is it suitable for sensitive skin?', answer: 'Do a patch test on your inner arm and wait 24 hours before using it on your face.' }], images, hsn: p.hsn, gstRate: 18, returnable: p.ret !== false, optionTypes: (['shade', 'size', 'pack'] as const).filter((k) => p.v.some((v) => v[k])), shelfLife: p.ing ? '24 months' : '', seo: { title: '', description: p.short } });
   for (const [k, v] of p.v.entries()) {
     const vi = pics[k] ? [{ url: pics[k]![0], alt: `${p.name} in ${v.shade}` }, { url: pics[k]![1], alt: `${v.shade} smear of colour` }] : [];
-    const x: any = await Variant.create({ product: doc._id, sku: `GW-${base}-${String(n + 1).padStart(2, '0')}${k + 1}`, shade: v.shade, shadeHex: v.hex, size: v.size, pack: v.pack, title: variantTitle(v), images: vi, order: k, mrp: v.mrp, price: v.price, ...(v.deal ? { dealPrice: v.deal, dealEnd } : {}), weightGrams: 80 });
+    const x: any = await Variant.create({ product: doc._id, sku: `GW-${base}-${String(n + 1).padStart(2, '0')}${k + 1}`, shade: v.shade, shadeHex: v.hex, size: v.size, pack: v.pack, title: variantTitle(v), images: vi, order: k, mrp: v.mrp, price: v.price, ...(v.deal ? { dealPrice: v.deal, ...(n % 3 ? {} : { dealEnd }) } : {}), weightGrams: 80 });
     if (v.stock) await tx((s) => moveStock({ variant: x._id, type: 'restock', onHand: v.stock, reason: 'Opening stock (demo)', by: 'Demo catalogue' }, s));
   }
-  await syncProduct(doc._id); made[p.name] = doc; n++;
+  await syncProduct(doc._id); made[p.name] = doc; n++; added++;
 }
 const id = (k: string) => made[k]._id;
-await Product.updateOne({ _id: id('Second Skin Foundation') }, { $set: { boughtTogether: [id('Blank Canvas Primer'), id('Soft Focus Blending Brush')] } });
-await Product.updateOne({ _id: id('Velvet Hour Matte Lipstick') }, { $set: { boughtTogether: [id('Cushion Lip Balm')] } });
-await Promotion.create([
+const pairWith = async (k: string, l: string[]) => Product.updateOne({ _id: id(k), 'boughtTogether.0': { $exists: false } }, { $set: { boughtTogether: l.map(id) } });
+await pairWith('Second Skin Foundation', ['Blank Canvas Primer', 'Bounce Makeup Sponge Set']); await pairWith('Velvet Hour Matte Lipstick', ['Edge Work Lip Liner', 'Cushion Lip Balm']);
+await pairWith('Morning C Serum 10%', ['Open Sky Daily Sunscreen', 'Water Hold Gel Cream']); await pairWith('Rosehip Evening Oil', ['Quartz Gua Sha and Roller']); await pairWith('Cover Story Concealer', ['Second Skin Foundation', 'Hold It Setting Spray']); await pairWith('Soft Linen Body Wash', ['Brown Sugar Body Scrub', 'All Day Body Milk']);
+for (const { name, ...x } of [
   { name: '10% off your first order', code: 'HELLO10', type: 'percent', value: 10, maxDiscount: 20000, minOrder: 49900, firstOrderOnly: true, perCustomerLimit: 1, description: '10% off, up to ₹200, on your first order over ₹499' },
   { name: '5% off when you pay online', automatic: true, type: 'percent', value: 5, maxDiscount: 10000, prepaidOnly: true, description: 'Taken off at checkout, up to ₹100' },
   { name: 'Three polishes for the price of two', automatic: true, type: 'bxgy', categories: [catId['Nail Polish']._id], bxgy: { buyQty: 2, getQty: 1, percentOff: 100 }, description: 'Add any three nail polishes' },
   { name: 'Smooth base pair', automatic: true, type: 'bundle', bundle: { products: [id('Second Skin Foundation'), id('Blank Canvas Primer')], price: 94900 }, description: 'Primer and foundation' }, { name: 'Clean and glow pair', automatic: true, type: 'bundle', bundle: { products: [id('Slow Rinse Gel Cleanser'), id('Morning C Serum 10%')], price: 64900 }, description: 'Cleanser and vitamin C serum' },
-]);
-const col = async (name: string, kind: string, items: string[], pic: string, description: string) => Collection.create({ name, slug: slugify(name), kind, mode: 'manual', products: items.map(id), image: await shot(`col-${pic}`), banner: await shot(`wide-${{ face: 'face', humid: 'skincare', reds: 'lips' }[pic]}`), description });
-await col('The five-minute face', 'featured', ['Second Skin Foundation', 'Afterglow Cream Blush', 'Open Eye Mascara', 'Cushion Lip Balm'], 'face', 'Four products, five minutes, out of the door.');
-await col('Humid-day heroes', 'seasonal', ['Airset Pressed Compact', 'Water Hold Gel Cream', 'Night Shift Kajal', 'Ink Stay Liquid Lipstick'], 'humid', 'Light textures and colour that stays put.');
-await col('Wedding season reds', 'festival', ['Velvet Hour Matte Lipstick', 'High Gloss Nail Polish', 'Eight Till Late Eyeshadow Palette'], 'reds', 'Reds that hold their own next to gold.');
-await Banner.create([
+  { name: 'Weekend face pair', automatic: true, type: 'bundle', bundle: { products: [id('Cover Story Concealer'), id('Hold It Setting Spray')], price: 74900 }, description: 'Concealer and setting spray' }, { name: 'Slow evening pair', automatic: true, type: 'bundle', bundle: { products: [id('Rosehip Evening Oil'), id('Quartz Gua Sha and Roller')], price: 124900 }, description: 'Face oil and gua sha set' },
+  { name: '₹150 off fragrance', code: 'SCENT150', type: 'fixed', value: 15000, minOrder: 99900, categories: [catId['Fragrance']._id], description: '₹150 off when you spend ₹999 on fragrance' },
+  { name: '15% off bigger baskets', code: 'GLOW15', type: 'percent', value: 15, maxDiscount: 40000, minOrder: 149900, perCustomerLimit: 3, description: '15% off, up to ₹400, on orders over ₹1,499' },
+] as any[]) await add(Promotion, { name }, () => x);
+const col = (name: string, kind: string, items: string[], pic: string, wide: string, description: string) => add(Collection, { slug: slugify(name) }, async () => ({ name, kind, mode: 'manual', products: items.map(id), image: await shot(`col-${pic}`), banner: await shot(`wide-${wide}`), description }));
+await col('The five-minute face', 'featured', ['Second Skin Foundation', 'Afterglow Cream Blush', 'Open Eye Mascara', 'Cushion Lip Balm'], 'face', 'face', 'Four products, five minutes, out of the door.');
+await col('Humid-day heroes', 'seasonal', ['Airset Pressed Compact', 'Water Hold Gel Cream', 'Night Shift Kajal', 'Ink Stay Liquid Lipstick', 'Open Sky Daily Sunscreen', 'Hold It Setting Spray'], 'humid', 'skincare', 'Light textures and colour that stays put.');
+await col('Wedding season reds', 'festival', ['Velvet Hour Matte Lipstick', 'High Gloss Nail Polish', 'Eight Till Late Eyeshadow Palette', 'Gold Hour Satin Lipstick', 'Glow Pearls', 'Midnight Oud Eau de Parfum'], 'reds', 'lips', 'Reds that hold their own next to gold.');
+const glow = await col('Lit from within', 'featured', ['First Light Highlighter', 'Glow Pearls', 'Afterglow Cream Blush', 'Glass Slip Lip Gloss', 'Golden Hour Body Oil', 'Morning C Serum 10%'], 'glow', 'face', 'Soft shine for skin, cheeks and lips.');
+const slow = await col('Slow Sunday', 'seasonal', ['Rose Bath Salt', 'Brown Sugar Body Scrub', 'Honey Oat Soap Stack', 'Golden Hour Body Oil', 'Quartz Gua Sha and Roller', 'Rose Petal Powder Mask', 'Soft Linen Body Wash', 'Rose Quartz Roller Set'], 'self-care', 'bath', 'A long bath, a clay mask, nowhere to be.');
+await col('Ready to gift', 'campaign', ['Skin Lab Starter Set', 'Full Kit Brush Set', 'After Dark Nail Trio', 'Day and Night Nail Duo', 'Rose Quartz Roller Set', 'Garden Gate Eau de Parfum', 'Everything Pouch', 'Gold Hour Satin Lipstick'], 'gifts', 'tools', 'Sets and single treats that need no wrapping skills.');
+const scent = await col('The scent shelf', 'custom', ['Dune Eau de Parfum', 'First Rain Eau de Parfum', 'Garden Gate Eau de Parfum', 'Midnight Oud Eau de Parfum', 'Paper Boat Eau de Parfum', 'Morning Tea Body Mist'], 'glow', 'fragrance', 'Six scents, from first rain to midnight oud.');
+const clear = await col('Skin Lab essentials', 'custom', ['Even Keel Niacinamide Serum 10%', 'Slow Night Retinol Serum', 'Plump Hour Hyaluronic Serum', 'Open Sky Daily Sunscreen', 'Rice Water Toner', 'Water Hold Gel Cream', 'Quiet Clay Mask', 'Slow Rinse Gel Cleanser'], 'humid', 'skincare', 'A simple routine, morning and night.');
+// A new store has no sales yet, so these two lists start hand-picked. Switch them to automatic under Collections once orders come in.
+const pick = (kind: string, items: string[]) => Collection.updateOne({ kind, mode: 'rule' }, { $set: { mode: 'manual', products: items.map(id) } });
+if (first || !mark) {
+  await pick('best_sellers', ['Velvet Hour Matte Lipstick', 'Open Sky Daily Sunscreen', 'Second Skin Foundation', 'Morning C Serum 10%', 'Night Shift Kajal', 'Full Kit Brush Set', 'Cover Story Concealer', 'Dune Eau de Parfum', 'Even Keel Niacinamide Serum 10%', 'Cushion Lip Balm', 'Rosehip Evening Oil', 'Soft Linen Body Wash']);
+  await pick('trending', ['Glass Slip Lip Gloss', 'Rose Quartz Roller Set', 'First Rain Eau de Parfum', 'Petal Press Powder Blush', 'Stardust Loose Pigment', 'Second Wind Eye Patches', 'Night Market Shimmer Polish', 'Rose Bath Salt', 'Bounce Makeup Sponge Set', 'Colour Theory Eye Pencil', 'Neem and Petal Soap', 'Bare Truth Cream Lipstick']);
+  await HomeSection.updateOne({ type: 'featured_collections', limit: 3 }, { $set: { limit: 6 } });
+}
+const row = (c: any, order: number, subtitle: string) => add(HomeSection, { type: 'collection', collection_: c._id }, () => ({ title: c.name, subtitle, limit: 10, order }));
+await row(clear, 5.5, 'A simple routine, morning and night'); await row(slow, 7.5, 'Bath, body and a little quiet'); await row(scent, 10.5, 'From first rain to midnight oud'); await row(glow, 11.5, 'Soft shine for skin, cheeks and lips');
+for (const { title, placement, ...x } of [
   { placement: 'hero', eyebrow: 'New', title: 'Lipstick that keeps up with you', subtitle: 'Velvet Hour, a soft matte in five everyday shades.', ctaLabel: 'Shop Velvet Hour', link: '/product/velvet-hour-matte-lipstick', image: await shot('hero-lipstick'), mobileImage: await shot('hero-lipstick-mobile'), alt: 'Four open lipsticks in red, berry and nude', theme: 'light', order: 0 },
   { placement: 'hero', eyebrow: 'Skin Lab', title: 'Bright skin starts at breakfast', subtitle: 'Light creams and a 10% vitamin C serum for hot, humid days.', ctaLabel: 'Shop skincare', link: '/category/skincare', image: await shot('hero-skin'), mobileImage: await shot('hero-skin-mobile'), alt: 'An open jar of cream in morning light', theme: 'light', order: 1 },
   { placement: 'strip', title: 'Three polishes, pay for two', ctaLabel: 'Pick your three', link: '/category/nail-polish', image: await shot('strip-nails'), alt: 'Three nail polishes', order: 0 }, { placement: 'strip', title: 'Find your foundation shade', ctaLabel: 'See all shades', link: '/product/second-skin-foundation', image: await shot('strip-foundation'), alt: 'Foundation bottle, concealer and sponge', order: 1 },
   { placement: 'mid', title: 'Reds for wedding season', subtitle: 'Colour that holds its own next to gold.', ctaLabel: 'Shop the edit', link: '/collections/wedding-season-reds', image: await shot('mid-red'), alt: 'A red lipstick against black', theme: 'dark', order: 0 },
-]);
-await BlogPost.create([
+  { placement: 'hero', eyebrow: 'Fragrance', title: 'Scents with a story', subtitle: 'Warm dunes, first rain and midnight oud, in five new perfumes.', ctaLabel: 'Shop fragrance', link: '/category/fragrance', image: await shot('hero-fragrance'), mobileImage: await shot('hero-fragrance-mobile'), alt: 'A clear perfume bottle resting in sand', theme: 'light', order: 2 },
+  { placement: 'hero', eyebrow: 'Bath and Body', title: 'Take the long way through Sunday', subtitle: 'Oils, soaks and soaps for slow evenings.', ctaLabel: 'Shop bath and body', link: '/category/bath-and-body', image: await shot('hero-bath'), mobileImage: await shot('hero-bath-mobile'), alt: 'Two amber bottles of body oil beside a dried palm leaf', theme: 'light', order: 3 },
+  { placement: 'strip', title: 'Ten brushes, one kit', ctaLabel: 'See the kit', link: '/product/full-kit-brush-set', image: await shot('strip-tools'), alt: 'Makeup brushes on a pink background', order: 2 }, { placement: 'strip', title: 'First rain, in a bottle', ctaLabel: 'Shop perfumes', link: '/category/perfumes', image: await shot('strip-scent'), alt: 'A frosted perfume bottle on a warm brown background', theme: 'dark', order: 3 },
+] as any[]) await add(Banner, { title, placement }, () => x);
+await HomeSection.updateOne({ type: 'banner_strip', limit: 2 }, { $set: { limit: 4 } });
+for (const { slug, ...x } of [
   { title: 'How to find your undertone in daylight', slug: 'find-your-undertone', excerpt: 'Two quick checks that need nothing but a window.', category: 'How to', author: 'Glowora team', status: 'published', publishAt: addDays(new Date(), -6), image: await shot('blog-undertone'), body: '<p>Stand by a window with a bare face and look at the inside of your wrist.</p><h2>Check your veins</h2><p>Mostly green suggests a warm undertone. Mostly blue or purple suggests cool. A mix is neutral.</p><h2>Check your jaw</h2><p>Draw three foundation shades along the jaw. The right one disappears.</p>', products: [id('Second Skin Foundation'), id('Airset Pressed Compact')] },
   { title: 'Kajal that stays put in the heat', slug: 'kajal-in-the-heat', excerpt: 'Set it, then leave it alone.', category: 'How to', author: 'Glowora team', status: 'published', publishAt: addDays(new Date(), -2), image: await shot('blog-kajal'), body: '<p>Heat and oil move kajal more than time does.</p><ul><li>Blot the lower lid with tissue first.</li><li>Draw one thin line and wait 30 seconds.</li><li>Press a little powder just below the lash line.</li></ul>', products: [id('Night Shift Kajal')] },
-]);
+  { title: 'Which skincare goes on first?', slug: 'skincare-order', excerpt: 'Thin to thick, and sunscreen last.', category: 'Skincare', author: 'Glowora team', status: 'published', publishAt: addDays(new Date(), -1), image: await shot('blog-layers'), body: '<p>One rule covers most routines: start with the thinnest and end with the thickest.</p><h2>Morning</h2><ol><li>Cleanser</li><li>Toner</li><li>Vitamin C serum</li><li>Cream</li><li>Sunscreen</li></ol><h2>Night</h2><ol><li>Micellar water, then cleanser</li><li>Serum</li><li>Cream</li><li>Face oil, if skin is dry</li></ol><p>Add one new product at a time and wait two weeks before the next.</p>', products: [id('Morning C Serum 10%'), id('Rice Water Toner'), id('Open Sky Daily Sunscreen')] },
+  { title: 'Four brushes that do almost everything', slug: 'four-brushes', excerpt: 'What to buy first, and how to wash them.', category: 'How to', author: 'Glowora team', status: 'published', publishAt: addDays(new Date(), -4), image: await shot('blog-brushes'), body: '<p>You can do a whole face with four.</p><ul><li><strong>Large and fluffy:</strong> powder and bronzer.</li><li><strong>Medium and dense:</strong> foundation and cream blush.</li><li><strong>Small and flat:</strong> eyeshadow and concealer.</li><li><strong>Spoolie:</strong> brows and lashes.</li></ul><p>Wash weekly with mild soap and dry flat, so water does not loosen the glue.</p>', products: [id('Full Kit Brush Set'), id('Soft Focus Blending Brush')] },
+  { title: 'Make your perfume last longer', slug: 'make-perfume-last', excerpt: 'Skin first, then scent.', category: 'Fragrance', author: 'Glowora team', status: 'published', publishAt: addDays(new Date(), -8), image: await shot('blog-perfume'), body: '<p>Scent fades fastest on dry skin.</p><ul><li>Apply body milk first and let it sink in.</li><li>Spray the wrists, neck and inner elbows.</li><li>Do not rub the wrists together.</li><li>Keep the bottle away from sunlight.</li></ul>', products: [id('Dune Eau de Parfum'), id('All Day Body Milk')] },
+] as any[]) await add(BlogPost, { slug }, () => x);
+if (first) {
 const s = await getSettings();
 await saveSetting('announcements', { enabled: true, items: [{ text: 'Free delivery on orders over ₹499', link: '/pages/shipping-policy', startsAt: '', endsAt: '' }, { text: 'Pay online and save 5%', link: '/offers', startsAt: '', endsAt: '' }] });
 await saveSetting('footer', { ...s.footer, about: 'Colour and care made for Indian skin and Indian weather.' });
-if (!(await AdminUser.countDocuments())) { const role = await Role.findOne({ key: 'super_admin' }); await AdminUser.create({ name: 'Demo Owner', email: 'admin@glowora.local', role: role!._id, passwordHash: await hashPassword('GlowAdmin#2026') }); console.log('Local dashboard sign-in: admin@glowora.local / GlowAdmin#2026 (development only)'); }
-console.log(`Added ${products.length} demo products`); await disconnect();
+}
+if (!isProd && !(await AdminUser.countDocuments())) { const role = await Role.findOne({ key: 'super_admin' }); await AdminUser.create({ name: 'Demo Owner', email: 'admin@glowora.local', role: role!._id, passwordHash: await hashPassword('GlowAdmin#2026') }); console.log('Local dashboard sign-in: admin@glowora.local / GlowAdmin#2026 (development only)'); }
+await marks.updateOne({ _id: 'catalogue' }, { $set: { version: VERSION } }, { upsert: true });
+console.log(added ? `Added ${added} demo products` : 'All the demo products are already there'); await disconnect();
