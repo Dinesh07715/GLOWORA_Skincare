@@ -14,9 +14,9 @@ export function Pic({ src, alt = '', sizes = '50vw', className, priority, fill =
 export function Stars({ value, size = 14, className }: { value: number; size?: number; className?: string }) {
   return <span role="img" aria-label={`${value} out of 5 stars`} className={cx('inline-flex', className)}>{[1, 2, 3, 4, 5].map((i) => <Star key={i} size={size} strokeWidth={1.5} className={i <= Math.round(value) ? 'fill-accent text-accent' : 'text-ink/30'} />)}</span>;
 }
-export function Price({ price, mrp, max, big }: { price: number; mrp?: number; max?: number; big?: boolean }) {
+export function Price({ price, mrp, max, big, first }: { price: number; mrp?: number; max?: number; big?: boolean; first?: boolean }) {
   const off = mrp && mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
-  return <p className={cx('flex flex-wrap items-baseline gap-x-2', big ? 'text-2xl' : 'text-[15px]')}><span className="font-semibold">{max && max > price && !big ? 'From ' : ''}{inr(price)}</span>{off > 0 && <><s className={cx('text-mute', big ? 'text-base' : 'text-[13px]')}><span className="sr-only">MRP </span>{inr(mrp!)}</s><span className={cx('font-semibold text-good', big ? 'text-base' : 'text-[13px]')}>{off}% off</span></>}</p>;
+  return <p className={cx('flex flex-wrap items-baseline gap-x-2', first && 'justify-center', big ? 'text-2xl' : 'text-[15px]')}><span className={cx('font-bold', first && off > 0 && 'order-1')}>{max && max > price && !big ? 'From ' : ''}{inr(price)}</span>{off > 0 && <><s className={cx('text-mute', first && 'order-0', big ? 'text-base' : 'text-[13px]')}><span className="sr-only">MRP </span>{inr(mrp!)}</s><span className={cx('font-bold text-good', first && 'order-2', big ? 'text-base' : 'text-[13px]')}>{off}% off</span></>}</p>;
 }
 export const Spinner = ({ size = 18 }: { size?: number }) => <Loader2 size={size} className="animate-spin" aria-hidden />;
 export function Button({ busy, tone = 'primary', className, children, ...p }: ComponentProps<'button'> & { busy?: boolean; tone?: 'primary' | 'line' | 'soft' }) {

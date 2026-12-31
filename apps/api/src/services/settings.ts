@@ -15,7 +15,7 @@ export const settingSchemas = {
     legalName: zText(160).default(''), address: zText(300).default(''), city: zText(80).default(''), state: z.enum(STATES).default('Maharashtra'), pincode: zText(6).default(''),
     grievanceOfficer: zText(200).default(''), currency: z.literal('INR').default('INR'), timezone: z.literal('Asia/Kolkata').default('Asia/Kolkata'),
   }),
-  appearance: z.object({ primary: hex.default('#6B1D3A'), accent: hex.default('#D9482B'), background: hex.default('#FFFFFF') }),
+  appearance: z.object({ primary: hex.default('#E30068'), accent: hex.default('#C2185B'), background: hex.default('#FFFFFF') }),
   announcements: z.object({ enabled: z.boolean().default(true), items: z.array(z.object({ text: zReq(160), link: zLink.default(''), startsAt: z.string().default(''), endsAt: z.string().default('') })).max(10).default([]) }),
   navigation: z.object({ promoLinks: z.array(linkItem).max(8).default([{ label: 'Offers', link: '/offers' }]) }),
   footer: z.object({

@@ -22,12 +22,12 @@ import { unsubscribeToken } from '../../services/campaigns.js';
 import { couponsFor } from '../../services/coupons.js';
 
 export const shopRouter = Router();
-const r = api(shopRouter, 'Bag, orders and account', '/api/store', { auth: 'none' });
+const r = api(shopRouter, 'Cart, orders and account', '/api/store', { auth: 'none' });
 
-/* ---------- Bag ---------- */
+/* ---------- Cart ---------- */
 const view = async (req: any, cart: any, o: object = {}) => publicQuote(await quote({ items: (cart?.items ?? []).map((i: any) => ({ variant: String(i.variant), qty: i.qty })), customerId: req.customer ? String(req.customer._id) : undefined, email: req.customer?.email, phone: req.customer?.phone, couponCode: cart?.couponCode, ...o }));
-r('get', '/cart', { summary: 'The current bag with live prices and stock' }, async ({ req }) => view(req, await getCart(req)));
-r('post', '/cart/items', { summary: 'Add to bag', use: [limit(120, 1, 'cart')], body: z.object({ variantId: zId, qty: z.number().int().min(1).max(50).default(1) }) }, async ({ req, res, body }) => { const c = await getCart(req, res); await setItem(c, body.variantId, body.qty, 'add'); return view(req, c); });
+r('get', '/cart', { summary: 'The current cart with live prices and stock' }, async ({ req }) => view(req, await getCart(req)));
+r('post', '/cart/items', { summary: 'Add to cart', use: [limit(120, 1, 'cart')], body: z.object({ variantId: zId, qty: z.number().int().min(1).max(50).default(1) }) }, async ({ req, res, body }) => { const c = await getCart(req, res); await setItem(c, body.variantId, body.qty, 'add'); return view(req, c); });
 r('post', '/cart/bundle', { summary: 'Add several items at once', body: z.object({ variantIds: z.array(zId).min(1).max(10) }) }, async ({ req, res, body }) => { const c = await getCart(req, res); for (const v of body.variantIds) await setItem(c, v, 1, 'add'); return view(req, c); });
 r('put', '/cart/items/:variantId', { summary: 'Change quantity', body: z.object({ qty: z.number().int().min(0).max(50) }) }, async ({ req, res, params, body }) => { const c = await getCart(req, res); await setItem(c, params.variantId!, body.qty, 'set'); return view(req, c); });
 r('post', '/cart/items/:variantId/swap', { summary: 'Change shade or size', body: z.object({ variantId: zId }) }, async ({ req, res, params, body }) => {
@@ -35,11 +35,11 @@ r('post', '/cart/items/:variantId/swap', { summary: 'Change shade or size', body
   const [a, b]: any[] = await Promise.all([Variant.findById(params.variantId).lean(), Variant.findById(body.variantId).lean()]); if (!a || !b || String(a.product) !== String(b.product)) throw badRequest('Choose another option of the same product');
   const had = c.items.find((i: any) => String(i.variant) === body.variantId)?.qty ?? 0; await setItem(c, body.variantId, Math.max(1, Math.min(available(b), cur.qty + had)), 'set'); await setItem(c, params.variantId!, 0, 'set'); return view(req, c);
 });
-r('get', '/cart/items/:variantId/options', { summary: 'Other options of a product in the bag' }, async ({ params }) => { const v: any = await Variant.findById(params.variantId).lean(); if (!v) throw notFound('Item'); return { options: (await Variant.find({ product: v.product, active: true, archivedAt: null }).sort({ order: 1 }).lean() as any[]).map((x) => ({ id: x._id, title: x.title, shadeHex: x.shadeHex, inStock: available(x) > 0 })) }; });
-r('delete', '/cart/items/:variantId', { summary: 'Remove from bag' }, async ({ req, params }) => { const c = await getCart(req); if (c) await setItem(c, params.variantId!, 0, 'set'); return view(req, c); });
-r('post', '/cart/coupon', { summary: 'Apply a coupon', use: [limit(20, 5, 'coupon')], body: z.object({ code: z.string().trim().toUpperCase().min(1).max(40) }) }, async ({ req, res, body }) => { const c = await getCart(req, res); const q = await view(req, { items: c.items, couponCode: body.code }); if (!q.coupon?.ok) throw badRequest(q.coupon?.message ?? 'Your bag is empty', 'coupon_invalid'); c.couponCode = body.code; await c.save(); return q; });
+r('get', '/cart/items/:variantId/options', { summary: 'Other options of a product in the cart' }, async ({ params }) => { const v: any = await Variant.findById(params.variantId).lean(); if (!v) throw notFound('Item'); return { options: (await Variant.find({ product: v.product, active: true, archivedAt: null }).sort({ order: 1 }).lean() as any[]).map((x) => ({ id: x._id, title: x.title, shadeHex: x.shadeHex, inStock: available(x) > 0 })) }; });
+r('delete', '/cart/items/:variantId', { summary: 'Remove from cart' }, async ({ req, params }) => { const c = await getCart(req); if (c) await setItem(c, params.variantId!, 0, 'set'); return view(req, c); });
+r('post', '/cart/coupon', { summary: 'Apply a coupon', use: [limit(20, 5, 'coupon')], body: z.object({ code: z.string().trim().toUpperCase().min(1).max(40) }) }, async ({ req, res, body }) => { const c = await getCart(req, res); const q = await view(req, { items: c.items, couponCode: body.code }); if (!q.coupon?.ok) throw badRequest(q.coupon?.message ?? 'Your cart is empty', 'coupon_invalid'); c.couponCode = body.code; await c.save(); return q; });
 r('delete', '/cart/coupon', { summary: 'Remove the coupon' }, async ({ req }) => { const c = await getCart(req); if (c) { c.couponCode = undefined; await c.save(); } return view(req, c); });
-r('get', '/cart/suggestions', { summary: 'Products that go with the bag' }, async ({ req }) => {
+r('get', '/cart/suggestions', { summary: 'Products that go with the cart' }, async ({ req }) => {
   const c = await getCart(req); if (!c?.items.length) return { products: [] };
   const mine = await Variant.distinct('product', { _id: { $in: c.items.map((i: any) => i.variant) } }), ps: any[] = await Product.find({ _id: { $in: mine } }).select('boughtTogether related categories').lean(), has = new Set(mine.map(String));
   let ids = ps.flatMap((p) => [...(p.boughtTogether ?? []), ...(p.related ?? [])]).filter((x) => !has.has(String(x)));
@@ -52,7 +52,7 @@ r('post', '/checkout/quote', { summary: 'Final price for an address, delivery an
 r('post', '/checkout/order', { summary: 'Place an order', status: 201, use: [limit(20, 10, 'order')], body: z.object({ contact: z.object({ name: zReq(80), email: zEmail, phone: zPhone }), address: zAddress, billingAddress: zAddress.optional(), gstin: z.string().trim().toUpperCase().regex(/^(\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[\dA-Z])?$/, 'Enter a valid GSTIN').optional(), saveAddress: z.boolean().default(false), shippingMethodId: zId.optional(), paymentMethod: z.enum(['online', 'cod']), useWallet: z.boolean().default(false), note: zText(500).optional(), idempotencyKey: z.string().min(16).max(80), expectedTotal: z.number().int().min(0), campaign: zId.optional() }) }, async ({ req, body }) => {
   if (!req.customer && !(await getSettings()).orders.guestCheckout) throw new AppError(401, 'login_required', 'Please sign in to place an order');
   const key = `${req.customer?._id ?? 'guest'}:${body.idempotencyKey}`, prior = await Order.exists({ idempotencyKey: key }), cart = await getCart(req);
-  if (!prior && !cart?.items.length) throw badRequest('Your bag is empty', 'empty_cart');
+  if (!prior && !cart?.items.length) throw badRequest('Your cart is empty', 'empty_cart');
   const { order, token } = await placeOrder({ ...body, contact: { ...body.contact, email: req.customer?.email ?? body.contact.email }, customer: req.customer, couponCode: cart?.couponCode, items: (cart?.items ?? []).map((i: any) => ({ variant: String(i.variant), qty: i.qty })), idempotencyKey: key, cartId: cart?._id, recovered: !!cart?.abandonedNotifiedAt });
   if (req.customer && body.saveAddress && !prior) { const n = await Address.countDocuments({ customer: req.customer._id }); if (n < 20) await Address.create({ ...body.address, customer: req.customer._id, isDefault: n === 0 }); }
   return { number: order.number, token, status: order.status, amountDue: order.amountDue, needsPayment: order.status === 'pending_payment' };

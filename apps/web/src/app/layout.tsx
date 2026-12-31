@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
-import '@fontsource-variable/bodoni-moda/wght.css';
-import '@fontsource-variable/figtree/wght.css';
+import '@fontsource-variable/roboto/wght.css';
+import '@fontsource-variable/nunito-sans/wght.css';
 import './globals.css';
 import { StoreProvider } from '@/components/store';
 import { Header } from '@/components/header';
@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const c = await getConfig(), title = c.seo.title || `${c.store.name}: ${c.store.tagline}`;
   return { metadataBase: new URL(SITE), title: { default: title, template: `%s | ${c.store.name}` }, description: c.seo.description || c.store.tagline, icons: c.store.favicon ? { icon: absolute(c.store.favicon) } : undefined, openGraph: { siteName: c.store.name, title, description: c.seo.description || c.store.tagline, images: c.seo.ogImage ? [absolute(c.seo.ogImage)] : undefined, locale: 'en_IN' } };
 }
-export const viewport: Viewport = { themeColor: '#6b1d3a' };
+export const viewport: Viewport = { themeColor: '#000000' };
 export const dynamic = 'force-dynamic';
 
 export default async function Layout({ children }: { children: React.ReactNode }) {

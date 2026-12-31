@@ -43,7 +43,7 @@ r('get', '/home', { summary: 'Homepage sections with their content' }, async () 
   const byKind = async (kind: string, sort: any, n: number, extra: any = {}) => { const [c] = await activeCollections({ kind }); const cards = c ? await collectionCards(c, n) : []; return { link: c ? `/collections/${(c as any).slug}` : '/shop', products: cards.length ? cards : await findCards({ ...LISTED, ...extra }, sort, n) }; };
   const out: any[] = [];
   for (const s of sections) {
-    const base = { id: s._id, type: s.type, title: s.title, subtitle: s.subtitle, ctaLabel: s.ctaLabel, link: s.link, image: s.image }, n = s.limit;
+    const base = { id: s._id, type: s.type, title: s.title, subtitle: s.subtitle, style: s.style ?? '', ctaLabel: s.ctaLabel, link: s.link, image: s.image }, n = s.limit;
     let d: any = {};
     switch (s.type) {
       case 'hero': d = { banners: banners.filter((b) => b.placement === 'hero') }; break;

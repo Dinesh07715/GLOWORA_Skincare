@@ -8,8 +8,9 @@ export const available = (v: any) => Math.max(0, v.onHand - v.reserved);
 export const discountPct = (mrp: number, price: number) => (mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0);
 export const variantTitle = (v: any) => [v.shade, v.size, v.pack].filter(Boolean).join(' / ');
 
-/** Recomputes the listing fields that product cards, filters and sorting read. */
-export async function syncProduct(id: unknown) {
+/** Recomputes the listing fields that product cards, filters and sorting read. If something else saves the product meanwhile, it reads it again and retries. */
+export async function syncProduct(id: unknown) { for (let i = 0; ; i++) try { return await syncOnce(id); } catch (e) { if (i > 4 || (e as Error).name !== 'VersionError') throw e; } }
+async function syncOnce(id: unknown) {
   const p = await Product.findById(id); if (!p) return;
   const vs: any[] = await Variant.find({ product: id, active: true, archivedAt: null }).sort({ order: 1, _id: 1 }).lean();
   const now = new Date();
@@ -40,7 +41,7 @@ export async function refreshDeals() {
   for (const d of due) { await Product.updateOne({ _id: d._id }, { $set: { status: 'published', publishedAt: now }, $unset: { publishAt: 1 } }); await syncProduct(d._id); }
 }
 
-export const CARD = 'name slug brand images shades minPrice maxPrice minMrp discount onDeal inStock ratingAvg ratingCount badges shortDescription publishedAt';
+export const CARD = 'name slug brand images shades minPrice maxPrice minMrp discount onDeal inStock ratingAvg ratingCount badges shortDescription highlights publishedAt';
 export const LIVE = { status: 'published', deletedAt: null } as const;
 export const LISTED = { ...LIVE, visibility: 'visible' } as const;
 export const SORTS: Record<string, any> = { popular: { soldCount: -1, ratingCount: -1, _id: -1 }, newest: { publishedAt: -1, _id: -1 }, price_asc: { minPrice: 1, _id: 1 }, price_desc: { minPrice: -1, _id: 1 }, rating: { ratingAvg: -1, ratingCount: -1, _id: 1 }, discount: { discount: -1, _id: 1 } };
@@ -54,7 +55,7 @@ export async function toCards(products: any[]) {
     return {
       id: p._id, name: p.name, slug: p.slug, brand: p.brand?.name ? { name: p.brand.name, slug: p.brand.slug } : undefined, images: (p.images ?? []).slice(0, 4).map((i: any) => ({ url: i.url, alt: i.alt })),
       shades: p.shades ?? [], badges: p.badges ?? [], minPrice: p.minPrice, maxPrice: p.maxPrice, mrp: p.minMrp, discount: discountPct(p.minMrp, p.minPrice), onDeal: p.onDeal, dealEnd: mine.find((v) => dealLive(v, now))?.dealEnd, inStock: p.inStock,
-      rating: p.ratingAvg, reviews: p.ratingCount, shortDescription: p.shortDescription, variantCount: mine.length, quickVariant: first ? String(first._id) : null,
+      rating: p.ratingAvg, reviews: p.ratingCount, shortDescription: p.shortDescription, highlights: (p.highlights ?? []).slice(0, 1), variantCount: mine.length, quickVariant: first ? String(first._id) : null,
     };
   });
 }

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import useSWR from 'swr';
-import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, ImageOff, Loader2, Search, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, ImageOff, Loader2, Search, X, SlidersHorizontal } from 'lucide-react';
 import { ApiError, api, errText } from '@/lib/api';
 import { cx, label, num, STATUS, type Tone } from '@/lib/format';
 
@@ -78,8 +78,8 @@ export function SearchBox({ value = '', onChange, placeholder = 'Search' }: { va
 }
 export function Pick({ label: l, value = '', options, onChange }: { label: string; value?: string; options: [string, string][]; onChange: (v: string) => void }) { return <label className="block"><span className="sr-only">{l}</span><select value={value} onChange={(e) => onChange(e.target.value)} className="field w-auto! max-w-full pr-8!"><option value="">{l}</option>{options.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>; }
 export function ListCard({ list, cols, onRow, empty, filters, search, before }: { list: List; cols: Col[]; onRow?: (r: any) => void; empty: ReactNode; filters?: ReactNode; search?: string | false; before?: ReactNode }) {
-  const { data, error, rows, q, set, mutate, isLoading } = list, filtered = Object.entries(q).some(([k, v]) => v && !['page', 'open', 'tab'].includes(k));
-  return <div className="card">{(search !== false || filters) && <div className="no-print flex flex-wrap items-center gap-2 border-b border-line p-3">{search !== false && <SearchBox value={q.q} onChange={(v) => set({ q: v })} placeholder={search ?? 'Search'} />}{filters}{filtered && <Button kind="text" onClick={() => set(Object.fromEntries(Object.keys(q).filter((k) => k !== 'tab').map((k) => [k, ''])))}>Clear filters</Button>}</div>}{before}
+  const { data, error, rows, q, set, mutate, isLoading } = list, on = Object.entries(q).filter(([k, v]) => v && !['page', 'open', 'tab', 'q', 'stage'].includes(k)).length, filtered = Object.entries(q).some(([k, v]) => v && !['page', 'open', 'tab'].includes(k)), [show, setShow] = useState(false);
+  return <div className="card">{(search !== false || filters) && <div className="no-print flex flex-wrap items-center gap-2 border-b border-line p-3">{search !== false && <SearchBox value={q.q} onChange={(v) => set({ q: v })} placeholder={search ?? 'Search'} />}{filters && <><button type="button" aria-expanded={show} onClick={() => setShow(!show)} className="btn-line sm:hidden"><SlidersHorizontal size={16} />{show ? 'Hide filters' : on ? `Filters (${on})` : 'Filters'}</button><div className={cx('sm:contents', show ? 'max-sm:grid max-sm:w-full max-sm:gap-2 max-sm:[&_select]:w-full!' : 'max-sm:hidden')}>{filters}</div></>}{filtered && <Button kind="text" onClick={() => set(Object.fromEntries(Object.keys(q).filter((k) => k !== 'tab').map((k) => [k, ''])))}>Clear filters</Button>}</div>}{before}
     {error && !data ? <Failed error={error} retry={() => void mutate()} /> : isLoading && !data ? <Loading /> : !rows.length ? (filtered ? <Empty title="Nothing matches">Try fewer words or clear the filters.</Empty> : empty) : <Table rows={rows} cols={cols} onRow={onRow} />}{data && data.total > 0 && <Pager page={data.page} pages={data.pages} total={data.total} onPage={(n) => set({ page: n })} />}</div>;
 }
 /** Loads one thing and handles waiting and problems the same way everywhere. */

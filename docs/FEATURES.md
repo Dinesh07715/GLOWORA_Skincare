@@ -14,7 +14,7 @@
 | Password reset and email confirmation | Awaiting account | API | Email |
 | Phone codes | Awaiting account | API | MSG91 |
 | Google sign-in | Awaiting account | None | Google |
-| Bag, wishlist, coupons, offers | Tested | Browser, API | |
+| Cart, wishlist, coupons, offers | Tested | Browser, API | |
 | Guest and account checkout | Tested | Browser, API | |
 | Cash on delivery | Tested | Browser, API | |
 | Online payment | Awaiting account | Browser and API with the simulated gateway | Razorpay |

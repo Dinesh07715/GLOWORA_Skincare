@@ -39,7 +39,8 @@ npm start -w @glowora/api
 - Run `migrate` before starting each new version.
 - Health check: `GET /health`.
 - For more traffic, run several copies of the API with `RUN_WORKER_IN_API=false` and the jobs separately with `npm run worker -w @glowora/api`. Request limits are counted per copy.
-- Never run `npm run seed` on the live database. It is blocked when `NODE_ENV=production`.
+- `npm run seed` is blocked when `NODE_ENV=production`. To hand the client a filled store to edit, connect Cloudinary first, then run it once with `ALLOW_DEMO_STORE=yes`. It makes no demo sign-in there.
+- **Demo products can be ordered.** Their names, claims, ingredients and photos are invented or stock. Replace them or switch them off before real customers arrive.
 
 ## 3. Website and dashboard
 

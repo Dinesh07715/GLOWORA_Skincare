@@ -31,12 +31,12 @@ export function Checkout() {
   const { pay, sheet } = usePay(useCallback((n: string) => { refreshCart(); router.push(`/order/${n}?new=1`); }, [router, refreshCart]));
   if (placed) return <div className="wrap py-16" role="status"><Loading rows={2} />{sheet}</div>;
   if (!cart || me === undefined) return <div className="wrap py-10"><Loading /></div>;
-  if (!cart.lines.length) return <div className="wrap py-10"><Empty page title="Your bag is empty" action="Start shopping" href="/shop" /></div>;
-  if (!me && !f.guestCheckout) return <div className="wrap py-10"><Empty page title="Sign in to check out" text="Your bag will be waiting." action="Sign in" href="/login?next=/checkout" /></div>;
+  if (!cart.lines.length) return <div className="wrap py-10"><Empty page title="Your cart is empty" action="Start shopping" href="/shop" /></div>;
+  if (!me && !f.guestCheckout) return <div className="wrap py-10"><Empty page title="Sign in to check out" text="Your cart will be waiting." action="Sign in" href="/login?next=/checkout" /></div>;
   const noShip = q?.shipping.service && !q.shipping.service.serviceable, noPay = !f.online && q && !q.codAvailable;
   const place = async (e: React.FormEvent) => {
     e.preventDefault(); if (!q || quoting) return; setErr(''); setErrs({}); setBusy(true);
-    // One key per bag and price: pressing twice, or a retry after a lost reply, can never create a second order.
+    // One key per cart and price: pressing twice, or a retry after a lost reply, can never create a second order.
     const sig = JSON.stringify([bag, to, email, ship, method, wallet, q.amountDue]); if (!key.current.startsWith(sig)) key.current = `${sig}#${crypto.randomUUID()}`;
     try {
       let campaign: string | undefined; try { campaign = sessionStorage.getItem('gw_campaign') ?? undefined; } catch { /* blocked */ }

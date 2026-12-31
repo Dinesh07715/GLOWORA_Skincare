@@ -38,7 +38,7 @@ The last command starts the database, the API, the website and the dashboard, an
 
 Press `Ctrl+C` to stop. Your changes are kept in `.local/db`. To start fresh, stop the store and delete the `.local/db` folder.
 
-**Using your own MongoDB:** set `MONGODB_URI` in `apps/api/.env`. It must be a replica set, which MongoDB Atlas always is. `npm run local` then uses it and does not load the demo store. Run `npm run seed` if you want it.
+**Using your own MongoDB:** set `MONGODB_URI` in `apps/api/.env`. It must be a replica set, which MongoDB Atlas always is. `npm run local` then uses it and does not load the demo store. Run `npm run seed` if you want it: 68 products with photos, offers, banners and blog posts. Running it again only adds what is missing and leaves your own changes alone.
 
 **Starting the parts one by one:** `npm run dev:api`, `npm run dev:web` and `npm run dev:admin`, with a `.env` in each app copied from its `.env.example`.
 

@@ -10,7 +10,7 @@ If you see fewer menu items than a colleague, your role does not include them. A
 
 ## Every day
 
-**Home** lists what needs attention. Click a line to go straight to it.
+**Home** lists what needs attention and has links to common tasks. Click a line to go straight to it. **How do I…?**, at the bottom of the menu, has short steps for everyday jobs.
 
 ### Send an order
 
@@ -53,10 +53,14 @@ Offers > **Add offer**. Give it a code for customers to type, or leave it automa
 | To change | Go to |
 |---|---|
 | Order of the homepage | Website > Homepage, use the arrows |
+| Look of a row: white, or black and gold | Website > Homepage > Edit > Look |
+| Round links at the top | Categories come by themselves, coloured ones are the extra links in Menus and notices |
 | Large pictures | Website > Banners |
 | Top bar, menu, footer, social links | Website > Menus and notices |
 | About us and policies | Website > Pages |
 | Blog, FAQs, stores, job openings | Website |
+
+The products in **Best sellers** and **Trending now** are chosen by hand at first. When you have real sales, open them under Products > Collections and let them fill themselves.
 
 Changes can take half a minute to appear.
 

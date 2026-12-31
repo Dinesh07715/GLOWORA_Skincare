@@ -6,7 +6,7 @@ banner.index({ placement: 1, order: 1 });
 export const Banner = model<any>('Banner', banner);
 
 export const SECTION_TYPES = ['hero', 'categories', 'collection', 'best_sellers', 'new_arrivals', 'trending', 'daily_deals', 'pairs', 'featured_collections', 'products', 'recommended', 'recently_viewed', 'offers', 'banner_strip', 'campaign', 'rich_text', 'blog', 'reviews', 'newsletter', 'usp'] as const;
-const section = mk({ type: { type: String, enum: SECTION_TYPES, required: true }, title: { type: String, default: '' }, subtitle: { type: String, default: '' }, collection_: ref('Collection'), collections: [ref('Collection')], products: [ref('Product')], categories: [ref('Category')], body: String, image: String, ctaLabel: String, link: String, limit: { type: Number, default: 10 }, order: { type: Number, default: 0 }, active: { type: Boolean, default: true }, startsAt: Date, endsAt: Date });
+const section = mk({ type: { type: String, enum: SECTION_TYPES, required: true }, title: { type: String, default: '' }, subtitle: { type: String, default: '' }, style: { type: String, enum: ['', 'dark', 'tiles'], default: '' }, collection_: ref('Collection'), collections: [ref('Collection')], products: [ref('Product')], categories: [ref('Category')], body: String, image: String, ctaLabel: String, link: String, limit: { type: Number, default: 10 }, order: { type: Number, default: 0 }, active: { type: Boolean, default: true }, startsAt: Date, endsAt: Date });
 section.index({ order: 1 });
 export const HomeSection = model<any>('HomeSection', section);
 

@@ -30,7 +30,7 @@ if (mine) {
   env.MONGODB_URI = 'mongodb://127.0.0.1:27018/glowora?replicaSet=rs0';
   say('Loading the demo store.');
   // Not spawnSync: that would stop us reading the database's output, and the database would then wait for us.
-  const code = await new Promise((ok) => { const c = spawn(process.execPath, ['--env-file=.env', '--import', 'tsx', 'src/db/seed.ts'], { cwd: app('api'), env, stdio: ['ignore', 'inherit', 'inherit'] }); children.push(c); c.on('exit', (x) => { children.splice(children.indexOf(c), 1); ok(x); }); });
+  const code = await new Promise((ok) => { const c = spawn(process.execPath, ['--env-file=.env', '--import', 'tsx', 'src/db/seed.ts', '--auto'], { cwd: app('api'), env, stdio: ['ignore', 'inherit', 'inherit'] }); children.push(c); c.on('exit', (x) => { children.splice(children.indexOf(c), 1); ok(x); }); });
   if (code && !closing) { say('The demo store could not be loaded.'); await close(1); }
 }
 const run = (name, args) => { const c = spawn(process.execPath, args, { cwd: app(name), env, stdio: ['ignore', 'inherit', 'inherit'] }); children.push(c); c.on('exit', (code) => { if (!closing) { say(`The ${name} part stopped unexpectedly.`); void close(code || 1); } }); };
@@ -43,7 +43,7 @@ if (!closing) console.log(`
   Your store is running.
 
   Website    http://localhost:3000
-  Dashboard  http://localhost:3001${mine ? '\n             admin@glowora.local  /  GlowAdmin#2026' : ''}
+  Dashboard  http://localhost:3001${mine ? '\n             admin@glowora.local  /  GlowAdmin#2026' : '\n\n  You are using your own database. If the website looks empty, open a second\n  window in this folder and run: npm run seed'}
 
   The first visit to each page is slow. Payments are simulated.
   Keep this window open. Press Ctrl+C to stop.

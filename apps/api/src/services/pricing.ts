@@ -58,7 +58,7 @@ function spread(amount: number, lines: Line[]) {
 
 async function applyPromotion(p: any, all: Line[], i: PriceInput): Promise<{ amount: number; freeShipping: boolean; message?: string }> {
   const lines = await eligibleLines(p, all), none = (message: string) => ({ amount: 0, freeShipping: false, message });
-  if (!lines.length) return none('No items in your bag qualify for this offer');
+  if (!lines.length) return none('No items in your cart qualify for this offer');
   const value = lines.reduce((a, l) => a + l.subtotal - l.discount, 0), qty = lines.reduce((a, l) => a + l.qty, 0);
   if (p.minOrder && value < p.minOrder) return none(`Add ${formatINR(p.minOrder - value)} more of eligible items to use this offer`);
   if (p.minQty && qty < p.minQty) return none(`Add ${p.minQty - qty} more eligible item${p.minQty - qty > 1 ? 's' : ''} to use this offer`);
@@ -74,7 +74,7 @@ async function applyPromotion(p: any, all: Line[], i: PriceInput): Promise<{ amo
         const gets = units(all.filter((l) => !l.gift && has(getProducts, l.product._id)));
         const buys = lines.filter((l) => !has(getProducts, l.product._id)).reduce((a, l) => a + l.qty, 0);
         free = gets.slice(0, Math.floor(buys / buyQty) * getQty);
-        if (!free.length) return none(`Add ${buyQty} qualifying item${buyQty > 1 ? 's' : ''} and the offer product to your bag`);
+        if (!free.length) return none(`Add ${buyQty} qualifying item${buyQty > 1 ? 's' : ''} and the offer product to your cart`);
       } else {
         const us = units(lines); free = us.slice(0, Math.floor(us.length / (buyQty + getQty)) * getQty);
         if (!free.length) return none(`Add ${buyQty + getQty - us.length} more eligible item${buyQty + getQty - us.length > 1 ? 's' : ''} to use this offer`);
@@ -85,7 +85,7 @@ async function applyPromotion(p: any, all: Line[], i: PriceInput): Promise<{ amo
     case 'bundle': {
       const ids: any[] = p.bundle?.products ?? [], groups = ids.map((id) => all.filter((l) => !l.gift && String(l.product._id) === String(id)));
       const sets = Math.min(...groups.map((g) => g.reduce((a, l) => a + l.qty, 0)));
-      if (!ids.length || !sets || !Number.isFinite(sets)) return none('Add every product in the set to get the set price');
+      if (!ids.length || !sets || !Number.isFinite(sets)) return none(!groups.some((g) => g.length) ? 'No items in your cart are part of this set' : 'Add every product in the set to get the set price');
       const picked = groups.map((g) => { let left = sets, sum = 0; const from: Line[] = []; for (const l of [...g].sort((a, b) => b.unitPrice - a.unitPrice)) { const n = Math.min(left, l.qty); if (n) { sum += Math.floor(((l.subtotal - l.discount) * n) / l.qty); from.push(l); left -= n; } } return { sum, from }; });
       const save = picked.reduce((a, g) => a + g.sum, 0) - (p.bundle.price ?? 0) * sets;
       return save > 0 ? { amount: spread(save, picked.flatMap((g) => g.from)), freeShipping: false } : none('The items already cost less than the set price');
@@ -104,7 +104,7 @@ async function applyPromotion(p: any, all: Line[], i: PriceInput): Promise<{ amo
 
 const taxOf = (amount: number, rate: number, inclusive: boolean) => (inclusive ? amount - Math.round((amount * 100) / (100 + rate)) : pct(amount, rate));
 
-/** The single source of truth for what a bag costs. Browsers only ever display its result. */
+/** The single source of truth for what a cart costs. Browsers only ever display its result. */
 export async function quote(i: PriceInput): Promise<Quote> {
   const s: Settings = await getSettings(), now = new Date(), ses = i.session ?? null;
   const vs: any[] = await Variant.find({ _id: { $in: i.items.map((x) => x.variant) } }).session(ses).lean();
@@ -112,7 +112,7 @@ export async function quote(i: PriceInput): Promise<Quote> {
   const lines: Line[] = [], issues: Quote['issues'] = [];
   for (const it of i.items) {
     const v = vs.find((x) => String(x._id) === String(it.variant)), p = v && ps.find((x) => String(x._id) === String(v.product));
-    if (!v || !p) { issues.push({ variant: String(it.variant), code: 'unavailable', message: 'An item in your bag is no longer sold' }); continue; }
+    if (!v || !p) { issues.push({ variant: String(it.variant), code: 'unavailable', message: 'An item in your cart is no longer sold' }); continue; }
     const unit = effectivePrice(v, now), av = available(v);
     const l: Line = { variant: v, product: p, qty: it.qty, mrp: v.mrp, unitPrice: unit, subtotal: unit * it.qty, discount: 0, taxable: 0, tax: 0, total: 0, gift: false, available: av };
     const name = `${p.name}${v.title ? ` (${v.title})` : ''}`;
@@ -123,7 +123,7 @@ export async function quote(i: PriceInput): Promise<Quote> {
     if (l.issue) issues.push({ variant: String(v._id), ...l.issue });
     lines.push(l);
   }
-  // Items that cannot be bought are shown in the bag but never priced into the total.
+  // Items that cannot be bought are shown in the cart but never priced into the total.
   const buyable = lines.filter((l) => !l.issue || ['insufficient_stock', 'limit'].includes(l.issue.code));
   const subtotal = buyable.reduce((a, l) => a + l.subtotal, 0), mrpTotal = buyable.reduce((a, l) => a + Math.max(l.mrp, l.unitPrice) * l.qty, 0);
 
@@ -173,7 +173,7 @@ export async function quote(i: PriceInput): Promise<Quote> {
   let codMessage = '';
   if (!s.payments.cod) codMessage = 'Cash on delivery is not offered';
   else if (service && !service.cod) codMessage = 'Cash on delivery is not available at this PIN code';
-  else if (buyable.some((l) => !l.product.codAllowed)) codMessage = 'An item in your bag cannot be bought with cash on delivery';
+  else if (buyable.some((l) => !l.product.codAllowed)) codMessage = 'An item in your cart cannot be bought with cash on delivery';
   else if (beforeCod < s.payments.codMinOrder) codMessage = `Cash on delivery needs an order of at least ${formatINR(s.payments.codMinOrder)}`;
   else if (beforeCod > s.payments.codMaxOrder) codMessage = `Cash on delivery is available up to ${formatINR(s.payments.codMaxOrder)}`;
   const codFee = i.paymentMethod === 'cod' && !codMessage ? s.payments.codFee : 0;
